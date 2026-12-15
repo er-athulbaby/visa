@@ -57,3 +57,6 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/* Alpine: keep x-cloak elements hidden until Alpine starts */
+[x-cloak] { display: none !important; }
