@@ -14,7 +14,8 @@ it('puts the signed-in user and a Sign out button in the sidebar footer', functi
     $html = (string) FilamentView::renderHook(PanelsRenderHook::SIDEBAR_FOOTER);
 
     expect($html)->toContain('Pat Processor')
-        ->toContain('Processor')
+        ->toContain('fi-dropdown-header')        // same name row as the topbar user menu
+        ->toContain('fi-dropdown-list-item')     // same Sign out row as the topbar user menu
         ->toContain('Sign out')
         ->toContain('method="post"')
         ->toContain('action="'.filament()->getLogoutUrl().'"')

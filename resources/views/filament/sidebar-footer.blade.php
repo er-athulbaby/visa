@@ -1,19 +1,32 @@
 @php
-    $user = auth()->user();
-    $initials = collect(explode(' ', trim($user->name)))->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('');
+    use Filament\Support\Icons\Heroicon;
+
+    $user = filament()->auth()->user();
 @endphp
-<div class="mt-auto flex items-center gap-3 border-t border-gray-200 px-4 py-4">
-    <span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-bold text-gray-900">{{ $initials }}</span>
-    <div x-show="$store.sidebar.isOpen" class="flex min-w-0 flex-col">
-        <span class="truncate text-sm font-semibold text-gray-900">{{ $user->name }}</span>
-        <span class="truncate text-xs text-gray-600">{{ $user->role->label() }}</span>
+{{-- Same look as Filament's topbar user menu (name header + Sign out row), shown open in the sidebar. --}}
+<div class="mt-auto px-4 pb-4">
+    <div x-show="$store.sidebar.isOpen" class="divide-y divide-gray-100 rounded-lg bg-white shadow-lg ring-1 ring-gray-950/5">
+        <x-filament::dropdown.header :icon="Heroicon::UserCircle">
+            {{ filament()->getUserName($user) }}
+        </x-filament::dropdown.header>
+
+        <x-filament::dropdown.list>
+            <x-filament::dropdown.list.item
+                tag="form"
+                method="post"
+                :action="filament()->getLogoutUrl()"
+                :icon="Heroicon::ArrowLeftEndOnRectangle"
+            >
+                Sign out
+            </x-filament::dropdown.list.item>
+        </x-filament::dropdown.list>
     </div>
-    <form method="post" action="{{ filament()->getLogoutUrl() }}" class="ms-auto">
+
+    {{-- Collapsed sidebar: icon-only Sign out --}}
+    <form x-show="! $store.sidebar.isOpen" x-cloak method="post" action="{{ filament()->getLogoutUrl() }}" class="flex justify-center">
         @csrf
-        <button type="submit" class="flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-gray-700 hover:bg-gray-100 hover:text-gray-900">
-            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="size-5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
-            <span x-show="$store.sidebar.isOpen">Sign out</span>
-            <span x-show="! $store.sidebar.isOpen" class="sr-only">Sign out</span>
+        <button type="submit" aria-label="Sign out" class="flex size-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700">
+            {{ \Filament\Support\generate_icon_html(Heroicon::ArrowLeftEndOnRectangle) }}
         </button>
     </form>
 </div>
