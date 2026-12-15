@@ -133,12 +133,15 @@
                         </div>
                         @error("{$key}Number") <p id="{{ $key }}Number-error" class="{{ $err }}">{{ $message }}</p> @enderror
                     </fieldset>
-                @endforeach
 
-                <label class="flex min-h-11 items-center gap-2.5 text-sm text-gray-700">
-                    <input type="checkbox" wire:model.live="sameAsMobile" class="size-5 accent-[#C8102E]">
-                    Same as mobile
-                </label>
+                    @if ($key === 'mobile')
+                        {{-- Between Mobile and WhatsApp: ticking it hides the WhatsApp fields below. --}}
+                        <label class="-mt-1 flex min-h-11 items-center gap-2.5 text-sm text-gray-700">
+                            <input type="checkbox" wire:model.live="sameAsMobile" class="size-5 accent-[#C8102E]">
+                            WhatsApp is the same as mobile
+                        </label>
+                    @endif
+                @endforeach
             </section>
 
             <section class="{{ $card }}">

@@ -183,6 +183,18 @@ it('forbids creating after the event closed', function () {
         ->set(validContact())->call('save')->assertForbidden();
 });
 
+it('shows "same as mobile" between the Mobile and WhatsApp fields', function () {
+    $html = Livewire::actingAs($this->user)
+        ->test(ApplicantForm::class, ['event' => $this->event])
+        ->html();
+
+    $mobile = strpos($html, 'id="mobileNumber"');
+    $same = strpos($html, 'WhatsApp is the same as mobile');
+    $whatsapp = strpos($html, 'id="whatsappNumber"');
+
+    expect($mobile)->toBeLessThan($same)->and($same)->toBeLessThan($whatsapp);
+});
+
 it('reads a PDF passport when asked, like a photo', function () {
     $ocr = $this->mock(PassportOcr::class);
     $ocr->shouldReceive('read')->once()->andReturn(['passport_number' => 'L898902C3', 'full_name' => 'ANNA MARIA ERIKSSON']);
