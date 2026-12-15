@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\StaffProfile;
 use App\Filament\Pages\Login;
 use App\Http\Middleware\RestrictAdminIp;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
@@ -13,7 +14,7 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\View\PanelsRenderHook;
+use Filament\Enums\UserMenuPosition;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
@@ -54,8 +55,9 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([])
-            // Signed-in user + Sign out at the bottom of the sidebar (replaces the dashboard "Welcome" card).
-            ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn (): string => view('filament.sidebar-footer')->render())
+            // User menu (Profile, Sign out) at the bottom of the sidebar; Profile shows name/email and changes password.
+            ->userMenu(position: UserMenuPosition::Sidebar)
+            ->profile(StaffProfile::class, isSimple: false)
             ->middleware([
                 RestrictAdminIp::class,
                 EncryptCookies::class,
