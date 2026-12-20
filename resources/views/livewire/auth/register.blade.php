@@ -31,6 +31,13 @@ new #[Layout('components.layouts.auth')] class extends Component {
 
         RateLimiter::hit($key, 60);
 
+        // Applied before without an account: the address already has a (passwordless) guest account.
+        if (User::whereRaw('lower(email) = ?', [strtolower(trim($this->email))])->first()?->isGuest()) {
+            $this->addError('email', "You applied before without an account. Use 'Forgot password?' on the sign-in page to set a password for this email.");
+
+            return;
+        }
+
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
