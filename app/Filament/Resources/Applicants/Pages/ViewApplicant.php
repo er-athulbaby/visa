@@ -6,7 +6,9 @@ use App\Enums\ApplicantStatus;
 use App\Enums\Role;
 use App\Exceptions\InvalidStatusTransition;
 use App\Filament\Resources\Applicants\ApplicantResource;
+use App\Services\ApplicantFiles;
 use Filament\Actions\Action;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -14,6 +16,11 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Exceptions\Halt;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use League\ISO3166\ISO3166;
 use Illuminate\Support\Facades\Storage;
 
 class ViewApplicant extends ViewRecord
@@ -38,9 +45,77 @@ class ViewApplicant extends ViewRecord
         }
     }
 
+    /** Staff fix details or replace documents; recorded in the status history, no email. */
+    private function correctAction(): Action
+    {
+        $countries = collect((new ISO3166)->all())->mapWithKeys(fn ($c) => [$c['alpha3'] => $c['name']])->all();
+        $e164 = ['regex:/^\+[1-9]\d{6,14}$/'];
+
+        return Action::make('correct')
+            ->label('Correct application')->color('gray')->icon(Heroicon::OutlinedPencilSquare)
+            ->visible(fn () => Gate::allows('correct', $this->record))
+            ->modalDescription('Fix details or replace documents, e.g. after the applicant sent them by email or WhatsApp. The applicant is not emailed.')
+            ->fillForm(fn () => [
+                ...$this->record->only(['full_name', 'email', 'mobile', 'whatsapp', 'nationality', 'passport_number', 'issuing_country']),
+                'date_of_birth' => $this->record->date_of_birth?->toDateString(),
+                'passport_issue_date' => $this->record->passport_issue_date?->toDateString(),
+                'passport_expiry_date' => $this->record->passport_expiry_date?->toDateString(),
+            ])
+            ->schema([
+                TextInput::make('full_name')->required()->maxLength(255),
+                TextInput::make('email')->email()->required()->maxLength(255),
+                TextInput::make('mobile')->required()->rules($e164)->helperText('International format, e.g. +97336001234'),
+                TextInput::make('whatsapp')->label('WhatsApp')->required()->rules($e164),
+                Select::make('nationality')->options($countries)->searchable()->required(),
+                DatePicker::make('date_of_birth')->required()->beforeOrEqual('today'),
+                TextInput::make('passport_number')->required()->maxLength(20)->regex('/^[A-Za-z0-9]+$/')
+                    ->dehydrateStateUsing(fn (?string $state) => strtoupper(trim((string) $state)))
+                    ->rule(fn () => Rule::unique('applicants', 'passport_number')
+                        ->where('event_id', $this->record->event_id)->ignore($this->record->id))
+                    ->validationMessages(['unique' => 'This passport is already registered for this event.']),
+                Select::make('issuing_country')->options($countries)->searchable()->required(),
+                DatePicker::make('passport_issue_date')->required()->beforeOrEqual('today'),
+                DatePicker::make('passport_expiry_date')->required()->after('passport_issue_date')
+                    ->afterOrEqual(fn () => $this->record->event->minimumPassportExpiry()->toDateString())
+                    ->validationMessages(['after_or_equal' => 'The passport must be valid for at least 6 months after the event ends.']),
+                FileUpload::make('passport_scan')->label('Replace passport scan')->storeFiles(false)
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])->maxSize(5120),
+                FileUpload::make('photo')->label('Replace photo')->storeFiles(false)->image()
+                    ->acceptedFileTypes(['image/jpeg', 'image/png'])->maxSize(5120),
+                Textarea::make('note')->label('What did you change, and why?')->required()->maxLength(1000),
+            ])
+            ->action(function (array $data) {
+                $record = $this->record;
+                $updates = collect($data)->except(['passport_scan', 'photo', 'note'])->all();
+                $old = [];
+
+                foreach (['passport_scan' => 'passport_scan_path', 'photo' => 'photo_path'] as $field => $column) {
+                    if ($data[$field] ?? null) {
+                        $old[] = $record->{$column};
+                        $updates[$column] = ApplicantFiles::store($data[$field]);
+                    }
+                }
+
+                DB::transaction(function () use ($record, $updates, $data) {
+                    $record->update($updates);
+                    $record->statusLogs()->create([
+                        'from_status' => $record->status,
+                        'to_status' => $record->status,
+                        'user_id' => auth()->id(),
+                        'note' => 'Corrected by staff: '.$data['note'],
+                    ]);
+                });
+
+                Storage::disk(config('visa.disk'))->delete(array_filter($old));
+                Notification::make()->title('Application corrected')->success()->send();
+            });
+    }
+
     protected function getHeaderActions(): array
     {
         return [
+            $this->correctAction(),
+
             Action::make('claim')
                 ->label('Claim')
                 ->visible(fn () => $this->is(ApplicantStatus::Submitted))

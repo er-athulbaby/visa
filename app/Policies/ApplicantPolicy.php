@@ -45,6 +45,13 @@ class ApplicantPolicy
         return $applicant->user_id === $user->id && $applicant->status->isEditableByApplicant();
     }
 
+    /** Staff fix details or replace documents (e.g. for someone who applied without an account). */
+    public function correct(User $user, Applicant $applicant): bool
+    {
+        return $this->isCaseworker($user)
+            && ! in_array($applicant->status, [ApplicantStatus::VisaIssued, ApplicantStatus::Rejected], true);
+    }
+
     public function delete(User $user, Applicant $applicant): bool
     {
         return $applicant->user_id === $user->id && $applicant->status === ApplicantStatus::Draft;

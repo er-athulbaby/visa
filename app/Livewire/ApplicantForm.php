@@ -6,8 +6,8 @@ use App\Enums\ApplicantStatus;
 use App\Http\Controllers\GuestRetryController;
 use App\Models\Applicant;
 use App\Models\Event;
+use App\Services\ApplicantFiles;
 use App\Services\GuestAccount;
-use App\Services\ImageSanitizer;
 use App\Services\PassportOcr;
 use App\Services\PaymentService;
 use Illuminate\Http\Client\ConnectionException;
@@ -15,7 +15,6 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use League\ISO3166\ISO3166;
 use libphonenumber\NumberParseException;
@@ -23,7 +22,6 @@ use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
-use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 class ApplicantForm extends Component
@@ -231,11 +229,11 @@ class ApplicantForm extends Component
 
         if ($this->passportScan) {
             $old[] = $this->applicant?->passport_scan_path;
-            $data['passport_scan_path'] = $this->store($this->passportScan);
+            $data['passport_scan_path'] = ApplicantFiles::store($this->passportScan);
         }
         if ($this->photo) {
             $old[] = $this->applicant?->photo_path;
-            $data['photo_path'] = $this->store($this->photo);
+            $data['photo_path'] = ApplicantFiles::store($this->photo);
         }
         if ($this->ocrRaw) {
             $data['ocr_raw'] = $this->ocrRaw;
@@ -276,15 +274,6 @@ class ApplicantForm extends Component
         return ! auth()->check();
     }
 
-    private function store(TemporaryUploadedFile $file): string
-    {
-        $isPdf = $file->getMimeType() === 'application/pdf';
-        $path = 'applicants/'.Str::uuid().($isPdf ? '.pdf' : '.jpg');
-
-        Storage::disk(config('visa.disk'))->put($path, $isPdf ? $file->get() : ImageSanitizer::toJpeg($file->get()));
-
-        return $path;
-    }
 
     private function phoneCodes(): array
     {

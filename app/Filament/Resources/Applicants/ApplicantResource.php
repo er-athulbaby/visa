@@ -59,7 +59,7 @@ class ApplicantResource extends Resource
     {
         return parent::getEloquentQuery()
             ->whereNotIn('status', [ApplicantStatus::Draft->value, ApplicantStatus::PendingPayment->value])
-            ->with(['event', 'assignedProcessor']);
+            ->with(['event', 'assignedProcessor', 'user']);
     }
 
     public static function table(Table $table): Table
@@ -67,6 +67,10 @@ class ApplicantResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('full_name')->searchable()->sortable(),
+                TextColumn::make('account')->label('')
+                    ->state(fn (Applicant $record): ?string => $record->user->isGuest() ? 'Guest' : null)
+                    ->badge()->color('warning')
+                    ->tooltip('Applied without an account: contact them by email or WhatsApp'),
                 TextColumn::make('nationality')->sortable(),
                 TextColumn::make('passport_number')->searchable()->copyable(),
                 TextColumn::make('event.name')->label('Event'),
