@@ -42,6 +42,26 @@ class Event extends Model
         return $this->logo_path ? Storage::disk('public')->url($this->logo_path) : null;
     }
 
+    /** "28 – 31 Jan 2027", "28 Jan – 2 Feb 2027" or "28 Dec 2026 – 2 Jan 2027". */
+    public function dateRange(): string
+    {
+        [$start, $end] = [$this->start_date, $this->end_date];
+
+        return match (true) {
+            $start->isSameMonth($end) => $start->format('j').' – '.$end->format('j M Y'),
+            $start->isSameYear($end) => $start->format('j M').' – '.$end->format('j M Y'),
+            default => $start->format('j M Y').' – '.$end->format('j M Y'),
+        };
+    }
+
+    /** How long until applications close: "Today", "1 day", "31 days". */
+    public function closesIn(): string
+    {
+        $days = max(0, (int) today()->diffInDays($this->application_deadline, false));
+
+        return $days === 0 ? 'Today' : $days.' '.($days === 1 ? 'day' : 'days');
+    }
+
     public function isAcceptingApplications(): bool
     {
         return $this->is_open && today()->lte($this->application_deadline);
