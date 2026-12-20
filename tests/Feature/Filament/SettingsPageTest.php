@@ -1,0 +1,91 @@
+<?php
+
+use App\Filament\Pages\Settings;
+use App\Mail\TestEmail;
+use App\Models\User;
+use App\Services\AppSettings;
+use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Livewire\Livewire;
+
+beforeEach(function () {
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    $this->admin = User::factory()->admin()->create(['name' => 'Ada Admin', 'email' => 'ada@boc.test']);
+});
+
+$smtp = fn () => ['mail_method' => 'smtp', 'mail_from_address' => 'visa@boc.bh', 'mail_from_name' => 'BOC Visa Portal',
+    'smtp_host' => 'smtp.office365.com', 'smtp_port' => '587', 'smtp_encryption' => 'tls', 'smtp_username' => 'visa@boc.bh',
+    'smtp_password' => 'mail-pass-1'];
+
+it('is only for admins', function (string $role) {
+    Livewire::actingAs(User::factory()->{$role}()->create())->test(Settings::class)->assertForbidden();
+    expect(Settings::canAccess())->toBeFalse();
+})->with(['processor', 'finance']);
+
+it('opens for admins', function () {
+    Livewire::actingAs($this->admin)->test(Settings::class)->assertOk()->assertSee('Email')->assertSee('Payment (Tap)');
+});
+
+it('saves SMTP settings', function () use ($smtp) {
+    Livewire::actingAs($this->admin)->test(Settings::class)
+        ->fillForm($smtp())->call('save')->assertHasNoFormErrors();
+
+    $s = app(AppSettings::class);
+    expect($s->get('mail_method'))->toBe('smtp')->and($s->get('smtp_host'))->toBe('smtp.office365.com')
+        ->and($s->get('smtp_password'))->toBe('mail-pass-1');
+});
+
+it('never shows a saved secret, only its last 4 characters', function () {
+    app(AppSettings::class)->save(['tap_secret_key' => 'sk_test_SECRETVALUE1234'], $this->admin);
+
+    Livewire::actingAs($this->admin)->test(Settings::class)
+        ->assertDontSee('sk_test_SECRETVALUE1234')->assertSee('••••1234')
+        ->assertSet('data.tap_secret_key', null);
+});
+
+it('keeps a saved secret when its field is left blank', function () use ($smtp) {
+    app(AppSettings::class)->save($smtp(), $this->admin);
+
+    Livewire::actingAs($this->admin)->test(Settings::class)
+        ->fillForm(['smtp_host' => 'mail.boc.bh', 'smtp_password' => ''])->call('save')->assertHasNoFormErrors();
+
+    expect(app(AppSettings::class)->get('smtp_password'))->toBe('mail-pass-1')
+        ->and(app(AppSettings::class)->get('smtp_host'))->toBe('mail.boc.bh');
+});
+
+it('refuses Microsoft 365 without tenant, client and secret', function () {
+    Livewire::actingAs($this->admin)->test(Settings::class)
+        ->fillForm(['mail_method' => 'microsoft-graph', 'mail_from_address' => 'visa@boc.bh'])
+        ->call('save')
+        ->assertHasFormErrors(['m365_tenant_id', 'm365_client_id', 'm365_client_secret']);
+
+    expect(app(AppSettings::class)->get('mail_method'))->toBeNull();
+});
+
+it('sends a test email to the signed-in admin', function () {
+    Mail::fake();
+
+    Livewire::actingAs($this->admin)->test(Settings::class)->callAction('sendTestEmail')->assertNotified('Test email sent to ada@boc.test');
+
+    Mail::assertSent(TestEmail::class, fn ($m) => $m->hasTo('ada@boc.test') && $m->envelope()->subject === 'BOC Visa Portal test email');
+});
+
+it('reports Tap\'s error for a bad key', function () {
+    Http::fake(['api.tap.company/*' => Http::response(['errors' => [['code' => '2104', 'description' => 'Invalid API Key']]], 401)]);
+
+    Livewire::actingAs($this->admin)->test(Settings::class)->callAction('testTap')->assertNotified('Tap: Invalid API Key');
+});
+
+it('reports a working Tap key', function () {
+    Http::fake(['api.tap.company/*' => Http::response(['charges' => []])]);
+
+    Livewire::actingAs($this->admin)->test(Settings::class)->callAction('testTap')->assertNotified('Tap connection OK');
+    Http::assertSent(fn ($r) => $r->method() === 'POST' && str_ends_with($r->url(), '/v2/charges/list'));
+});
+
+it('lists recent changes with who made them', function () {
+    app(AppSettings::class)->save(['tap_secret_key' => 'sk_test_x9999'], $this->admin);
+
+    Livewire::actingAs($this->admin)->test(Settings::class)->assertSee('Recent changes')->assertSee('Tap secret key')->assertSee('Ada Admin');
+});
