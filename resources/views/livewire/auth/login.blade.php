@@ -98,6 +98,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
         <x-auth.button>Log in</x-auth.button>
 
         <p class="text-center text-[15px] text-gray-700">New here? <a href="{{ route('register') }}" wire:navigate class="font-semibold text-[#B0102A] hover:text-[#7F0B1E]">Create an account</a></p>
+        <p class="text-center text-[15px] text-gray-700"><a href="{{ route('guest.events') }}" class="font-semibold text-[#B0102A] hover:text-[#7F0B1E]">Apply without an account</a></p>
     </form>
 
     <x-auth.privacy />

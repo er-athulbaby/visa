@@ -3,10 +3,19 @@
 use App\Http\Controllers\ApplicantFileController;
 use App\Livewire\ApplicantForm;
 use App\Livewire\Dashboard;
+use App\Models\Event;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
 Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard' : 'login'))->name('home');
+
+// Applying without an account (behind-the-scenes guest account, see App\Services\GuestAccount).
+Route::middleware('guest')->group(function () {
+    Route::get('/apply', fn () => view('guest.events', [
+        'events' => Event::acceptingApplications()->orderBy('start_date')->get(),
+    ]))->name('guest.events');
+    Route::get('/apply/{event:slug}', ApplicantForm::class)->name('guest.apply');
+});
 
 Route::middleware(['auth', 'verified', 'applicant'])->group(function () {
     Route::get('/dashboard', Dashboard::class)->name('dashboard');

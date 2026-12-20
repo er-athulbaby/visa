@@ -17,28 +17,7 @@ beforeEach(function () {
     $this->event = Event::factory()->create(['end_date' => today()->addDays(35)]);
 });
 
-function validContact(): array
-{
-    return [
-        'mobileRegion' => 'BH', 'mobileNumber' => '36001234',
-        'whatsappRegion' => 'BH', 'whatsappNumber' => '36001234',
-        'confirmed' => true,
-    ];
-}
 
-function validForm(): array
-{
-    return [
-        'full_name' => 'Anna Maria Eriksson',
-        'email' => 'anna@example.com',
-        'nationality' => 'SWE',
-        'date_of_birth' => '1974-08-12',
-        'passport_number' => 'L898902C3',
-        'issuing_country' => 'SWE',
-        'passport_issue_date' => today()->subYear()->toDateString(),
-        'passport_expiry_date' => today()->addYears(5)->toDateString(),
-    ];
-}
 
 it('prefills fields from the passport MRZ', function () {
     $this->mock(PassportOcr::class)->shouldReceive('read')->once()->andReturn([

@@ -21,13 +21,6 @@ beforeEach(function () {
     $this->drafts = Applicant::factory()->count(2)->for($this->user)->for($this->event)->create();
 });
 
-function fakeTap(string $status = 'CAPTURED'): void
-{
-    Http::fake([
-        'api.tap.company/v2/charges' => Http::response(['id' => 'chg_TEST1', 'transaction' => ['url' => 'https://checkout.tap.company/pay/x']]),
-        'api.tap.company/v2/charges/*' => Http::response(['id' => 'chg_TEST1', 'status' => $status, 'amount' => 60, 'currency' => 'BHD', 'source' => ['payment_method' => 'VISA']]),
-    ]);
-}
 
 it('starts a group checkout for the selected drafts', function () {
     fakeTap();

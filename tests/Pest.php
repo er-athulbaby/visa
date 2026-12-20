@@ -41,7 +41,45 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+// Shared by the applicant form, guest and checkout tests.
+function validContact(): array
 {
-    // ..
+    return [
+        'mobileRegion' => 'BH', 'mobileNumber' => '36001234',
+        'whatsappRegion' => 'BH', 'whatsappNumber' => '36001234',
+        'confirmed' => true,
+    ];
+}
+
+function validForm(): array
+{
+    return [
+        'full_name' => 'Anna Maria Eriksson',
+        'email' => 'anna@example.com',
+        'nationality' => 'SWE',
+        'date_of_birth' => '1974-08-12',
+        'passport_number' => 'L898902C3',
+        'issuing_country' => 'SWE',
+        'passport_issue_date' => today()->subYear()->toDateString(),
+        'passport_expiry_date' => today()->addYears(5)->toDateString(),
+    ];
+}
+
+function fakeTap(string $status = 'CAPTURED'): void
+{
+    \Illuminate\Support\Facades\Http::fake([
+        'api.tap.company/v2/charges' => \Illuminate\Support\Facades\Http::response(['id' => 'chg_TEST1', 'transaction' => ['url' => 'https://checkout.tap.company/pay/x']]),
+        'api.tap.company/v2/charges/*' => \Illuminate\Support\Facades\Http::response(['id' => 'chg_TEST1', 'status' => $status, 'amount' => 60, 'currency' => 'BHD', 'source' => ['payment_method' => 'VISA']]),
+    ]);
+}
+
+/** The applicant form as a signed-out guest, filled in validly. */
+function guestForm(\App\Models\Event $event, string $email = 'anna@example.com', string $passport = 'L898902C3')
+{
+    return \Livewire\Livewire::test(\App\Livewire\ApplicantForm::class, ['event' => $event])
+        ->set('passportScan', \Illuminate\Http\UploadedFile::fake()->image('passport.jpg'))
+        ->set('photo', \Illuminate\Http\UploadedFile::fake()->image('photo.jpg'))
+        ->set('form', ['email' => $email, 'passport_number' => $passport] + validForm())
+        ->set(validContact())
+        ->set('emailConfirmation', $email);
 }
