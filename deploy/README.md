@@ -58,7 +58,9 @@ Name it `boc-visa-app`. Then **Roles** → **Create role** → AWS service **EC2
 
 The server uses this role, so **no AWS access keys go in `.env`**.
 
-### A4. Email sending (SES)
+### A4. Email sending (SES): skip if using Microsoft 365
+BOC sends through **Microsoft 365**, set up in the staff panel (Part E). Only do this step if you choose Amazon SES instead.
+
 1. **SES** → **Identities** → **Create identity** → **Domain** → `boc.bh` (or a sub-domain such as `mail.boc.bh`), with Easy DKIM.
 2. Add the 3 DKIM CNAME records it shows to BOC's DNS. Wait for **Verified**.
 3. **Account dashboard** → **Request production access** (transactional email, describe: "visa application status, receipts and invoices to applicants"). Until approved, SES only sends to verified addresses.
@@ -225,9 +227,29 @@ Without it, every visitor appears to come from the proxy's IP and the allowlist 
 6. If you set `ADMIN_IP_ALLOWLIST`: opening `/admin` from another network returns 403.
 
 ## Part D — Go live with Tap
-Only after Part C passes: put the Tap **live** secret key in `.env` → `TAP_SECRET_KEY`, then run `php artisan optimize`.
+Only after Part C passes: in the staff panel go to **Settings → Payment (Tap)**, paste the **live** secret key, save, then click **Test Tap connection**. It must say "Tap connection OK".
 
 Tap needs no webhook setting in its dashboard. Each payment tells Tap to call `https://pay.boc.bh/webhooks/tap`.
+
+## Part E — Email and payment settings (staff panel)
+Admins set these in **Settings** (staff panel sidebar). They override `.env`, are stored encrypted, and take effect without a restart. Keys are never shown again, only their last 4 characters; leave a key field blank to keep the saved one. **Send test email** and **Test Tap connection** check them. Every change is listed under "Recent changes", showing who changed which setting and when.
+
+### Microsoft 365 email: one-time setup for BOC IT
+1. **Entra admin centre** → **App registrations** → **New registration**, named `BOC Visa Portal` (single tenant). Note the **Application (client) ID** and **Directory (tenant) ID**.
+2. **API permissions** → **Add** → **Microsoft Graph** → **Application permissions** → **Mail.Send** → **Grant admin consent**.
+3. **Certificates & secrets** → **New client secret**. Copy the **value**, and note its **expiry date**: the secret must be renewed and re-entered in Settings before then, or email stops.
+4. **Lock the app to the sending mailbox (important).** Without this, Mail.Send lets the app send as *any* BOC mailbox. In Exchange Online PowerShell:
+   ```powershell
+   New-ApplicationAccessPolicy -AppId <client id> -PolicyScopeGroupId visa-portal-senders@boc.bh -AccessRight RestrictAccess -Description "BOC Visa Portal sends only as visa@boc.bh"
+   ```
+   `visa-portal-senders@boc.bh` is a mail-enabled security group containing only `visa@boc.bh`. (Microsoft's newer RBAC for Applications does the same.)
+5. In **Settings → Email**:
+   - choose **Microsoft 365**;
+   - From address `visa@boc.bh`;
+   - enter the tenant ID, client ID and secret;
+   - **Save**, then **Send test email**.
+
+**Gmail instead:** choose **SMTP**, server `smtp.gmail.com`, port 587, TLS, the mailbox as username, and an **App Password** (the account needs 2-Step Verification).
 
 ---
 
