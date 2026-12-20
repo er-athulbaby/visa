@@ -40,7 +40,12 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogoHeight('3rem')
             ->favicon(asset('images/boc-logo.png'))
             ->colors([
-                'primary' => Color::hex('#C8102E'),
+                // BOC red is the 600 shade, so buttons are solid #C8102E with white text (Color::hex() made a
+                // lighter 600 that failed Filament's contrast check, which fell back to pale 400 buttons).
+                'primary' => array_map(Color::convertToOklch(...), [
+                    50 => '#FEF2F2', 100 => '#FDE3E5', 200 => '#FBCBD0', 300 => '#F6A3AC', 400 => '#EE6B7A',
+                    500 => '#E03A4E', 600 => '#C8102E', 700 => '#B0102A', 800 => '#8E0E24', 900 => '#761022', 950 => '#42050F',
+                ]),
                 'gray' => Color::Neutral,
                 'indigo' => Color::Indigo,
             ])
