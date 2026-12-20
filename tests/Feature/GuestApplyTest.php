@@ -109,3 +109,34 @@ it('limits all guest submission attempts to 20 per hour per IP, so the form cann
     $form->call('save')->assertSee('Too many applications from this network. Please try again later.')
         ->assertDontSee('This email already has an account.');
 });
+
+it('shows the redesigned events page: checklist, event details, countdown and account links', function () {
+    $this->travelTo('2026-12-20 10:00');
+    Event::factory()->create(['name' => 'Bapco Energies DP World Bahrain 2027', 'start_date' => '2027-01-28',
+        'end_date' => '2027-01-31', 'application_deadline' => '2027-01-20', 'visa_fee' => 30]);
+
+    $this->get(route('guest.events'))->assertOk()
+        ->assertSee('Event visa, without an account')
+        ->assertSee('Before you start, have ready')
+        ->assertSee('valid for at least 6 months after the event ends')
+        ->assertSee('Choose your event')
+        ->assertSee('28 – 31 Jan 2027')
+        ->assertSee('BHD 30.000')
+        ->assertSee('20 Jan 2027')
+        ->assertSee('31 days')
+        ->assertSee('Create an account')
+        ->assertSee(route('login'))
+        ->assertSee('Passport data is stored securely in the EU (Ireland)');
+});
+
+it('says when an event closes today or tomorrow', function () {
+    $this->travelTo('2027-01-19 10:00');
+    Event::factory()->create(['application_deadline' => '2027-01-19', 'end_date' => '2027-02-01', 'start_date' => '2027-01-28']);
+    Event::factory()->create(['application_deadline' => '2027-01-20', 'end_date' => '2027-02-01', 'start_date' => '2027-01-28']);
+
+    $this->get(route('guest.events'))->assertSee('Today')->assertSee('1 day');
+});
+
+it('explains when no events are open', function () {
+    $this->get(route('guest.events'))->assertOk()->assertSee('No events are open for applications right now.');
+});
