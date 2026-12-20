@@ -19,6 +19,7 @@ return [
     'tap' => [
         'secret_key' => env('TAP_SECRET_KEY'),
         'base_url' => env('TAP_BASE_URL', 'https://api.tap.company/v2'),
+        'public_key' => env('TAP_PUBLIC_KEY'), // not used by hosted checkout; kept for Tap's card SDK
     ],
 
     'checkout_timeout_minutes' => (int) env('CHECKOUT_TIMEOUT_MINUTES', 30),

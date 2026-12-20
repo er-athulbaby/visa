@@ -36,7 +36,9 @@ class Settings extends Page
         'smtp_host' => 'SMTP server', 'smtp_port' => 'SMTP port', 'smtp_encryption' => 'SMTP encryption',
         'smtp_username' => 'SMTP username', 'smtp_password' => 'SMTP password',
         'm365_tenant_id' => 'Microsoft 365 tenant ID', 'm365_client_id' => 'Microsoft 365 client ID',
-        'm365_client_secret' => 'Microsoft 365 client secret', 'tap_secret_key' => 'Tap secret key',
+        'm365_client_secret' => 'Microsoft 365 client secret', 'tap_mode' => 'Tap mode',
+        'tap_test_secret_key' => 'Tap test secret key', 'tap_test_public_key' => 'Tap test public key',
+        'tap_live_secret_key' => 'Tap live secret key', 'tap_live_public_key' => 'Tap live public key',
     ];
 
     public ?array $data = [];
@@ -61,6 +63,9 @@ class Settings extends Page
             'smtp_username' => $s->get('smtp_username') ?? config('mail.mailers.smtp.username'),
             'm365_tenant_id' => $s->get('m365_tenant_id'),
             'm365_client_id' => $s->get('m365_client_id'),
+            'tap_mode' => $s->get('tap_mode') ?? 'test',
+            'tap_test_public_key' => $s->get('tap_test_public_key'),
+            'tap_live_public_key' => $s->get('tap_live_public_key'),
             // Secrets are never sent to the browser; blank keeps the saved one.
         ]);
     }
@@ -89,8 +94,14 @@ class Settings extends Page
                 $this->secret('m365_client_secret', 'Client secret')->visible($m365)
                     ->helperText(fn () => $this->savedHint('m365_client_secret').' Mails are sent as the From address, which must be the mailbox the app is allowed to use.'),
             ]),
-            Section::make('Payment (Tap)')->schema([
-                $this->secret('tap_secret_key', 'Tap secret key', requiredWhenUnset: false),
+            Section::make('Payment (Tap)')->columns(2)->schema([
+                Radio::make('tap_mode')->label('Mode')->required()->live()->columnSpanFull()
+                    ->options(['test' => 'Test (Tap test cards, nobody is charged)', 'live' => 'Live (real payments)'])
+                    ->helperText(fn (Get $get) => $get('tap_mode') === 'live'
+                        ? 'Live mode: real cards are charged. Make sure a test payment worked first.'
+                        : 'Test mode: use Tap\'s test cards. Switch to Live only when you are ready to take real payments.'),
+                ...$this->tapKeys('test'),
+                ...$this->tapKeys('live'),
             ]),
         ]);
     }
@@ -158,6 +169,24 @@ class Settings extends Page
             ->required(fn (Get $get) => $requiredWhenUnset && app(AppSettings::class)->get($key) === null
                 && ($key === 'smtp_password' ? $get('mail_method') === 'smtp' : $get('mail_method') === 'microsoft-graph'))
             ->helperText(fn () => $this->savedHint($key));
+    }
+
+    /** @return array<int, TextInput> secret + public key for one Tap mode, each checked against Tap's prefix */
+    private function tapKeys(string $mode): array
+    {
+        $name = ucfirst($mode);
+
+        return [
+            TextInput::make("tap_{$mode}_secret_key")->label("{$name} secret key")
+                ->password()->revealable()->autocomplete('new-password')
+                ->startsWith(["sk_{$mode}_"])->validationMessages(['starts_with' => "This must be a Tap {$mode} secret key (starts with sk_{$mode}_)."])
+                ->required(fn (Get $get) => $mode === 'live' && $get('tap_mode') === 'live'
+                    && app(AppSettings::class)->get('tap_live_secret_key') === null)
+                ->helperText(fn () => $this->savedHint("tap_{$mode}_secret_key")),
+            TextInput::make("tap_{$mode}_public_key")->label("{$name} public key")
+                ->startsWith(["pk_{$mode}_"])->validationMessages(['starts_with' => "This must be a Tap {$mode} public key (starts with pk_{$mode}_)."])
+                ->helperText('Not secret. Only needed if Tap\'s card form is embedded later.'),
+        ];
     }
 
     private function savedHint(string $key): string

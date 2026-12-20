@@ -37,11 +37,11 @@ it('saves SMTP settings', function () use ($smtp) {
 });
 
 it('never shows a saved secret, only its last 4 characters', function () {
-    app(AppSettings::class)->save(['tap_secret_key' => 'sk_test_SECRETVALUE1234'], $this->admin);
+    app(AppSettings::class)->save(['tap_test_secret_key' => 'sk_test_SECRETVALUE1234'], $this->admin);
 
     Livewire::actingAs($this->admin)->test(Settings::class)
         ->assertDontSee('sk_test_SECRETVALUE1234')->assertSee('••••1234')
-        ->assertSet('data.tap_secret_key', null);
+        ->assertSet('data.tap_test_secret_key', null);
 });
 
 it('keeps a saved secret when its field is left blank', function () use ($smtp) {
@@ -85,9 +85,9 @@ it('reports a working Tap key', function () {
 });
 
 it('lists recent changes with who made them', function () {
-    app(AppSettings::class)->save(['tap_secret_key' => 'sk_test_x9999'], $this->admin);
+    app(AppSettings::class)->save(['tap_test_secret_key' => 'sk_test_x9999'], $this->admin);
 
-    Livewire::actingAs($this->admin)->test(Settings::class)->assertSee('Recent changes')->assertSee('Tap secret key')->assertSee('Ada Admin');
+    Livewire::actingAs($this->admin)->test(Settings::class)->assertSee('Recent changes')->assertSee('Tap test secret key')->assertSee('Ada Admin');
 });
 
 it('saves only the Tap key while email keeps the server default', function () {
@@ -95,9 +95,9 @@ it('saves only the Tap key while email keeps the server default', function () {
 
     Livewire::actingAs($this->admin)->test(Settings::class)
         ->assertSet('data.mail_method', 'default')
-        ->fillForm(['tap_secret_key' => 'sk_live_NEWKEY5678'])->call('save')->assertHasNoFormErrors();
+        ->fillForm(['tap_test_secret_key' => 'sk_test_NEWKEY5678'])->call('save')->assertHasNoFormErrors();
 
-    expect(app(AppSettings::class)->get('tap_secret_key'))->toBe('sk_live_NEWKEY5678')
+    expect(app(AppSettings::class)->get('tap_test_secret_key'))->toBe('sk_test_NEWKEY5678')
         ->and(app(AppSettings::class)->get('mail_method'))->toBeNull();
 });
 
@@ -108,4 +108,37 @@ it('goes back to the server default when chosen', function () {
         ->fillForm(['mail_method' => 'default'])->call('save')->assertHasNoFormErrors();
 
     expect(app(AppSettings::class)->get('mail_method'))->toBeNull();
+});
+
+it('rejects a Tap key put in the wrong field', function (string $field, string $value) {
+    Livewire::actingAs($this->admin)->test(Settings::class)
+        ->fillForm(['mail_method' => 'default', $field => $value])->call('save')
+        ->assertHasFormErrors([$field]);
+})->with([
+    'live secret in test field' => ['tap_test_secret_key', 'sk_live_WRONG1'],
+    'public key in secret field' => ['tap_test_secret_key', 'pk_test_WRONG1'],
+    'test secret in live field' => ['tap_live_secret_key', 'sk_test_WRONG1'],
+    'test public in live public field' => ['tap_live_public_key', 'pk_test_WRONG1'],
+]);
+
+it('needs a live secret key before switching to live', function () {
+    Livewire::actingAs($this->admin)->test(Settings::class)
+        ->fillForm(['mail_method' => 'default', 'tap_mode' => 'live'])->call('save')
+        ->assertHasFormErrors(['tap_live_secret_key']);
+
+    Livewire::actingAs($this->admin)->test(Settings::class)
+        ->fillForm(['mail_method' => 'default', 'tap_mode' => 'live', 'tap_live_secret_key' => 'sk_live_GOOD1234'])->call('save')
+        ->assertHasNoFormErrors();
+    expect(app(AppSettings::class)->get('tap_mode'))->toBe('live');
+});
+
+it('shows public keys in full, secret keys masked, and warns in live mode', function () {
+    app(AppSettings::class)->save(['tap_mode' => 'live', 'tap_live_secret_key' => 'sk_live_SECRETVALUE9876',
+        'tap_live_public_key' => 'pk_live_PUBLIC1234'], $this->admin);
+
+    Livewire::actingAs($this->admin)->test(Settings::class)
+        ->assertSet('data.tap_live_public_key', 'pk_live_PUBLIC1234')
+        ->assertSet('data.tap_live_secret_key', null)
+        ->assertDontSee('sk_live_SECRETVALUE9876')->assertSee('••••9876')
+        ->assertSee('Live mode: real cards are charged');
 });
