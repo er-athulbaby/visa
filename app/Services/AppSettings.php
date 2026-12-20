@@ -15,11 +15,11 @@ use Illuminate\Support\Facades\DB;
  */
 class AppSettings
 {
-    public const SECRETS = ['smtp_password', 'm365_client_secret', 'tap_secret_key'];
+    public const SECRETS = ['smtp_password', 'm365_client_secret', 'tap_test_secret_key', 'tap_live_secret_key'];
 
     public const KEYS = ['mail_method', 'mail_from_address', 'mail_from_name', 'smtp_host', 'smtp_port',
         'smtp_encryption', 'smtp_username', 'smtp_password', 'm365_tenant_id', 'm365_client_id', 'm365_client_secret',
-        'tap_secret_key'];
+        'tap_mode', 'tap_test_secret_key', 'tap_test_public_key', 'tap_live_secret_key', 'tap_live_public_key'];
 
     private const CACHE_KEY = 'app-settings';
 
@@ -85,7 +85,6 @@ class AppSettings
             'm365_tenant_id' => 'mail.mailers.microsoft-graph.tenant_id',
             'm365_client_id' => 'mail.mailers.microsoft-graph.client_id',
             'm365_client_secret' => 'mail.mailers.microsoft-graph.client_secret',
-            'tap_secret_key' => 'visa.tap.secret_key',
         ];
 
         config(['mail.mailers.microsoft-graph.transport' => 'microsoft-graph']);
@@ -94,12 +93,46 @@ class AppSettings
                 config([$configKey => $value]);
             }
         }
+        // Tap: the keys of the selected mode (test unless live is chosen); missing ones keep .env.
+        $mode = $this->get('tap_mode') === 'live' ? 'live' : 'test';
+        foreach (['secret_key', 'public_key'] as $kind) {
+            if (($value = $this->get("tap_{$mode}_{$kind}")) !== null) {
+                config(["visa.tap.{$kind}" => $value]);
+            }
+        }
+
         if (($encryption = $this->get('smtp_encryption')) !== null) {
             config(['mail.mailers.smtp.scheme' => $encryption === 'ssl' ? 'smtps' : 'smtp']);
             if ($encryption === 'none') {
                 config(['mail.mailers.smtp.auto_tls' => false]); // otherwise Symfony still upgrades with STARTTLS
             }
         }
+    }
+
+    /**
+     * Before test/live modes there was one `tap_secret_key`. Move it into the test or live slot by its prefix and
+     * select that mode, unless those are already set. Run once by a migration.
+     */
+    public static function moveLegacyTapKey(): void
+    {
+        $legacy = DB::table('settings')->where('key', 'tap_secret_key')->value('value');
+        if ($legacy === null) {
+            return;
+        }
+
+        try {
+            $mode = str_starts_with(Crypt::decryptString($legacy), 'sk_live_') ? 'live' : 'test';
+            foreach (["tap_{$mode}_secret_key" => $legacy, 'tap_mode' => Crypt::encryptString($mode)] as $key => $value) {
+                if (! DB::table('settings')->where('key', $key)->exists()) {
+                    DB::table('settings')->insert(['key' => $key, 'value' => $value, 'created_at' => now(), 'updated_at' => now()]);
+                }
+            }
+        } catch (DecryptException) {
+            // unreadable (APP_KEY changed): nothing to move; the admin re-enters the key
+        }
+
+        DB::table('settings')->where('key', 'tap_secret_key')->delete();
+        Cache::forget(self::CACHE_KEY);
     }
 
     /** @return array<string, string|null> encrypted values by key; empty when the table doesn't exist yet */

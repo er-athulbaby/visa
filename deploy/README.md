@@ -227,7 +227,10 @@ Without it, every visitor appears to come from the proxy's IP and the allowlist 
 6. If you set `ADMIN_IP_ALLOWLIST`: opening `/admin` from another network returns 403.
 
 ## Part D — Go live with Tap
-Only after Part C passes: in the staff panel go to **Settings → Payment (Tap)**, paste the **live** secret key, save, then click **Test Tap connection**. It must say "Tap connection OK".
+In the staff panel, **Settings → Payment (Tap)** holds both **test** and **live** keys (secret and public), plus a **Mode** switch. The app uses the secret key of the selected mode. Each field only accepts the matching kind of key (`sk_test_…`, `pk_test_…`, `sk_live_…`, `pk_live_…`).
+
+1. While testing: Mode **Test**, enter the test keys, save, then **Test Tap connection**. Pay once with a Tap test card (Part C).
+2. Going live, only after Part C passes: enter the **live** keys, switch Mode to **Live**, save, then **Test Tap connection**. It must say "Tap connection OK". Switching back to Test is one click.
 
 Tap needs no webhook setting in its dashboard. Each payment tells Tap to call `https://pay.boc.bh/webhooks/tap`.
 
