@@ -1,7 +1,7 @@
 # Deploying BOC Visa Portal on AWS (Ireland, eu-west-1)
 
 This guide sets up everything on **one EC2 server** in AWS Ireland (`eu-west-1`):
-- the Laravel app, served by nginx and PHP 8.3
+- the Laravel app, served by nginx and PHP (Ubuntu's own version, 8.2 or newer)
 - MySQL and Redis
 - the background queue and scheduler
 
@@ -65,7 +65,7 @@ The server uses this role, so **no AWS access keys go in `.env`**.
 
 ### A5. Server (EC2)
 **EC2** → **Launch instance**:
-- Name `boc-visa`, image **Ubuntu Server 24.04 LTS**, type **t3.medium**.
+- Name `boc-visa`, image **Ubuntu Server 26.04 LTS** (24.04 also works), type **t3.medium**.
 - Key pair: create one (`boc-visa.pem`) and keep it safe. It is the only way to sign in to the server over SSH.
 - Network: **Create security group** with these rules:
   - SSH (22) from **BOC office IPs only**
@@ -101,24 +101,27 @@ ssh -i boc-visa.pem ubuntu@<Elastic IP>
 ```bash
 sudo apt update && sudo apt -y upgrade
 sudo apt install -y nginx mysql-server redis-server tesseract-ocr poppler-utils supervisor \
-  certbot python3-certbot-nginx unzip git \
-  php8.3-fpm php8.3-cli php8.3-mysql php8.3-mbstring php8.3-xml php8.3-curl php8.3-zip \
-  php8.3-gd php8.3-intl php8.3-bcmath php8.3-redis
+  certbot python3-certbot-nginx unzip git nodejs npm \
+  php-fpm php-cli php-mysql php-mbstring php-xml php-curl php-zip \
+  php-gd php-intl php-bcmath php-redis
 
 # Composer
 curl -sS https://getcomposer.org/installer | php && sudo mv composer.phar /usr/local/bin/composer
 
-# Node 20 (only used to build the CSS/JS)
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash - && sudo apt install -y nodejs
+php -v && node -v     # check both installed
 ```
+- The PHP and Node.js packages have **no version number on purpose**: they install whatever version Ubuntu ships. The app needs PHP 8.2+ and Node 18+.
+  - If one package name in an `apt install` line is wrong, apt installs **nothing** from that line. Read the output for errors.
 - `tesseract-ocr` + `poppler-utils` power passport OCR (images and PDFs). The MRZ model ships inside the app.
-- `php8.3-redis` is needed because queue, cache and sessions all use Redis.
+- `php-redis` is needed because queue, cache and sessions all use Redis.
+- Node.js is only used to build the CSS/JS.
 
 ### B2. PHP upload size
 Passport scans and photos are up to 5 MB. PHP's default limit (2 MB) silently rejects them.
 ```bash
-printf 'upload_max_filesize = 10M\npost_max_size = 12M\n' | sudo tee /etc/php/8.3/fpm/conf.d/99-visa-uploads.ini
-sudo systemctl restart php8.3-fpm
+PHPV=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
+printf 'upload_max_filesize = 10M\npost_max_size = 12M\n' | sudo tee /etc/php/$PHPV/fpm/conf.d/99-visa-uploads.ini
+sudo systemctl restart php$PHPV-fpm && systemctl is-active php$PHPV-fpm     # should print: active
 ```
 
 ### B3. Database
@@ -172,6 +175,7 @@ sudo chown -R www-data:www-data storage bootstrap/cache
 sudo cp deploy/nginx.conf /etc/nginx/sites-available/visa
 sudo ln -s /etc/nginx/sites-available/visa /etc/nginx/sites-enabled/
 sudo rm -f /etc/nginx/sites-enabled/default
+ls -l /run/php/php-fpm.sock          # must exist (points to the installed PHP); nginx.conf uses it
 sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d pay.boc.bh      # free HTTPS certificate, auto-renews
 ```
