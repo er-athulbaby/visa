@@ -171,6 +171,7 @@ composer install --no-dev --optimize-autoloader
 npm ci && npm run build
 php artisan key:generate --force
 php artisan migrate --force
+php artisan storage:link          # serves event logos from storage/app/public
 php artisan optimize && php artisan filament:optimize
 ```
 
