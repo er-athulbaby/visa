@@ -101,14 +101,11 @@ ssh -i boc-visa.pem ubuntu@<Elastic IP>
 ```bash
 sudo apt update && sudo apt -y upgrade
 sudo apt install -y nginx mysql-server redis-server tesseract-ocr poppler-utils supervisor \
-  certbot python3-certbot-nginx unzip git nodejs npm \
+  certbot python3-certbot-nginx unzip git acl nodejs npm composer \
   php-fpm php-cli php-mysql php-mbstring php-xml php-curl php-zip \
   php-gd php-intl php-bcmath php-redis
 
-# Composer
-curl -sS https://getcomposer.org/installer | php && sudo mv composer.phar /usr/local/bin/composer
-
-php -v && node -v     # check both installed
+php -v && node -v && composer --version     # check all three installed
 ```
 - The PHP and Node.js packages have **no version number on purpose**: they install whatever version Ubuntu ships. The app needs PHP 8.2+ and Node 18+.
   - If one package name in an `apt install` line is wrong, apt installs **nothing** from that line. Read the output for errors.
@@ -161,13 +158,20 @@ Fill in at least:
 `.env` holds secrets: never commit it or share it. Staff 2FA is **on** by default in production (`ADMIN_REQUIRE_2FA` unset = on).
 
 ### B6. Install and build
+`storage/` and `bootstrap/cache/` must be writable by **both** the web server (`www-data`) and you (`ubuntu`, when running `composer` and `php artisan`). Set that once, including for files created later:
+```bash
+sudo chown -R ubuntu:www-data storage bootstrap/cache
+sudo setfacl -R  -m u:www-data:rwX -m u:ubuntu:rwX storage bootstrap/cache
+sudo setfacl -dR -m u:www-data:rwX -m u:ubuntu:rwX storage bootstrap/cache
+```
+Do **not** `chown` these folders to `www-data` only: `composer` and `artisan` then fail with "Permission denied".
+
 ```bash
 composer install --no-dev --optimize-autoloader
 npm ci && npm run build
 php artisan key:generate --force
 php artisan migrate --force
 php artisan optimize && php artisan filament:optimize
-sudo chown -R www-data:www-data storage bootstrap/cache
 ```
 
 ### B7. Web server and HTTPS
