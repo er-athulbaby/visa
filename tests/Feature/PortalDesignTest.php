@@ -55,7 +55,7 @@ it('shows the BOC logo and no starter-kit branding on the login page', function 
     $this->get(route('login'))
         ->assertOk()
         ->assertSee('images/boc-logo.png')
-        ->assertSee('Passport data is stored in Bahrain')
+        ->assertSee('Passport data is stored securely in the EU (Ireland)')
         ->assertDontSee('Laravel');
 });
 

@@ -1,6 +1,6 @@
-# Deploying BOC Visa Portal on AWS (Bahrain, me-south-1)
+# Deploying BOC Visa Portal on AWS (Ireland, eu-west-1)
 
-This guide sets up everything on **one EC2 server** in AWS Bahrain:
+This guide sets up everything on **one EC2 server** in AWS Ireland (`eu-west-1`):
 - the Laravel app, served by nginx and PHP 8.3
 - MySQL and Redis
 - the background queue and scheduler
@@ -11,7 +11,7 @@ The portal runs at **https://pay.boc.bh**.
 
 **What you need before starting**
 - An AWS account you can sign in to as an admin.
-- Access to BOC's DNS (to add the `visa` record and the SES email records).
+- Access to BOC's DNS (to add the `pay` record and the SES email records).
 - The Tap **live** keys (only at the end, after the sandbox test passes).
 - About 2–3 hours, plus the wait for SES production access (usually 1 day).
 
@@ -19,36 +19,37 @@ The portal runs at **https://pay.boc.bh**.
 
 ## Part A — AWS console (one time)
 
-### A1. Turn on the Bahrain region
-AWS console → account menu (top right) → **Account** → **AWS Regions** → **Middle East (Bahrain) me-south-1** → **Enable**. It takes a few minutes. Then switch the console's region selector to **Middle East (Bahrain)** and keep it there for every step below.
+### A1. Pick the Ireland region
+In the AWS console's region selector (top right), choose **Europe (Ireland) eu-west-1**. Keep it there for every step below. It is on by default, so nothing needs enabling.
 
-### A2. Encryption key (KMS)
-**KMS** → **Create key** → Symmetric, Encrypt and decrypt → alias `boc-visa`. Note its ARN.
+### A2. S3 bucket (applicant documents only)
+**S3** → **Create bucket** `boc-visa-files`:
+- Region **eu-west-1**
+- Block *all* public access **ON**
+- Encryption: leave the default (S3 applies its own free encryption automatically; nothing to set up)
 
-### A3. S3 buckets
-**S3** → **Create bucket**, twice:
+It holds only the documents the app creates or receives. The app makes these folders itself:
 
-| Bucket | Settings |
+| Folder | What's in it |
 |---|---|
-| `boc-visa-files` | Region me-south-1 · Block *all* public access **ON** · Default encryption **SSE-KMS** with key `boc-visa` · Bucket key on |
-| `boc-visa-backups` | Same as above, plus **Management → Lifecycle rule**: expire current versions after **30 days** |
+| `applicants/` | passport scans and photos |
+| `visas/` | issued visa PDFs |
+| `invoices/` | invoice and credit-note PDFs |
 
-> Bucket names are global; if taken, add a suffix (e.g. `boc-visa-files-bh`) and use that name in `.env`.
-> **Check that default SSE-KMS encryption is on for `boc-visa-backups`** (Properties → Default encryption). The app relies on it for database backups.
+> Bucket names are global; if taken, add a suffix (e.g. `boc-visa-files-ie`) and use that name in `.env` → `AWS_BUCKET`.
+> **Don't add an S3 expiry rule.** The app deletes applicant files itself, 90 days after the event ends, and invoices are financial records to keep.
 
-### A4. IAM role for the server
-**IAM** → **Policies** → **Create policy** → JSON (replace the key ARN):
+### A3. IAM role for the server
+**IAM** → **Policies** → **Create policy** → JSON:
 
 ```json
 {
   "Version": "2012-10-17",
   "Statement": [
     { "Effect": "Allow", "Action": ["s3:ListBucket"],
-      "Resource": ["arn:aws:s3:::boc-visa-files", "arn:aws:s3:::boc-visa-backups"] },
+      "Resource": "arn:aws:s3:::boc-visa-files" },
     { "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
-      "Resource": ["arn:aws:s3:::boc-visa-files/*", "arn:aws:s3:::boc-visa-backups/*"] },
-    { "Effect": "Allow", "Action": ["kms:Encrypt", "kms:Decrypt", "kms:GenerateDataKey"],
-      "Resource": "<KMS key ARN from A2>" },
+      "Resource": "arn:aws:s3:::boc-visa-files/*" },
     { "Effect": "Allow", "Action": ["ses:SendEmail", "ses:SendRawEmail"], "Resource": "*" }
   ]
 }
@@ -57,12 +58,12 @@ Name it `boc-visa-app`. Then **Roles** → **Create role** → AWS service **EC2
 
 The server uses this role, so **no AWS access keys go in `.env`**.
 
-### A5. Email sending (SES)
+### A4. Email sending (SES)
 1. **SES** → **Identities** → **Create identity** → **Domain** → `boc.bh` (or a sub-domain such as `mail.boc.bh`), with Easy DKIM.
 2. Add the 3 DKIM CNAME records it shows to BOC's DNS. Wait for **Verified**.
 3. **Account dashboard** → **Request production access** (transactional email, describe: "visa application status, receipts and invoices to applicants"). Until approved, SES only sends to verified addresses.
 
-### A6. Server (EC2)
+### A5. Server (EC2)
 **EC2** → **Launch instance**:
 - Name `boc-visa`, image **Ubuntu Server 24.04 LTS**, type **t3.medium**.
 - Key pair: create one (`boc-visa.pem`) and keep it safe. It is the only way to sign in to the server over SSH.
@@ -70,18 +71,22 @@ The server uses this role, so **no AWS access keys go in `.env`**.
   - SSH (22) from **BOC office IPs only**
   - HTTP (80) from anywhere
   - HTTPS (443) from anywhere
-- Storage: **30 GB gp3**, **Encrypted** = yes.
+- Storage: **30 GB gp3**.
 - Advanced details → IAM instance profile: **`boc-visa-ec2`**.
 
-### A7. Fixed IP and DNS
+### A6. Fixed IP and DNS
 1. **EC2 → Elastic IPs** → **Allocate** → **Associate** with the `boc-visa` instance.
 2. In BOC's DNS, add an **A record**: `pay.boc.bh` → that Elastic IP.
 
-### A8. Daily disk snapshots
+### A7. Backups: daily disk snapshots
+The database lives on the server's disk. A daily snapshot of that disk **is** the backup: it covers the database, `.env` and the app.
+
 **EC2 → Lifecycle Manager** → **Create lifecycle policy**:
 - Type: EBS snapshot policy
 - Target: the instance's volume (tag the volume `Backup=boc-visa`)
-- Schedule: daily, keep 7
+- Schedule: daily at a quiet hour (e.g. 01:00 Bahrain time), keep 7 (or however many days BOC wants)
+
+To restore: **EC2 → Snapshots** → pick one → **Create volume** → swap it onto the server (or launch a new server from it).
 
 ---
 
@@ -145,7 +150,7 @@ Fill in at least:
 | `DB_PASSWORD` | the password from B3 |
 | `MAIL_FROM_ADDRESS` | an address on the SES-verified domain, e.g. `visa@boc.bh` |
 | `SUPPORT_EMAIL` | where applicants can write to for help |
-| `AWS_BUCKET` / `BACKUP_BUCKET` | bucket names from A3 |
+| `AWS_BUCKET` | bucket name from A2 |
 | `TAP_SECRET_KEY` | the Tap **test** key first (see Part D) |
 | `INVOICE_ADDRESS` | BOC address printed on invoices |
 | `ADMIN_IP_ALLOWLIST` | optional: comma-separated office IPs allowed into `/admin` |
@@ -170,7 +175,7 @@ sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d pay.boc.bh      # free HTTPS certificate, auto-renews
 ```
-The DNS record from A7 must already point to the server for certbot to work.
+The DNS record from A6 must already point to the server for certbot to work.
 
 ### B8. Background queue and scheduler
 ```bash
@@ -179,7 +184,7 @@ sudo supervisorctl reread && sudo supervisorctl update
 echo "* * * * * www-data cd /var/www/visa && php artisan schedule:run >> /dev/null 2>&1" | sudo tee /etc/cron.d/visa
 ```
 - The queue sends emails and invoices.
-- The scheduler runs payment reconciliation (every 10 min), the backup (01:00) and file clean-up (02:00).
+- The scheduler runs payment reconciliation (every 10 min) and file clean-up (02:00).
 
 ### B9. First admin account
 ```bash
@@ -199,8 +204,8 @@ Without it, every visitor appears to come from the proxy's IP and the allowlist 
 ---
 
 ## Part C — Check it works
-1. `php artisan schedule:list` shows `payments:reconcile`, `db:backup`, `files:purge`.
-2. `sudo -u www-data php artisan db:backup`. A file appears in `s3://boc-visa-backups/mysql/`.
+1. `php artisan schedule:list` shows `payments:reconcile` and `files:purge`.
+2. The next day: **EC2 → Snapshots** shows the first `boc-visa` snapshot.
 3. As an applicant:
    1. Register.
    2. Add an applicant and use "Read details from passport" with a real passport image.
@@ -225,14 +230,14 @@ cd /var/www/visa && git pull origin master \
   && sudo supervisorctl restart visa-queue:*
 ```
 
-## Rough monthly cost (me-south-1, approximate)
+## Rough monthly cost (eu-west-1, approximate)
 | Item | Approx. USD/month |
 |---|---|
-| EC2 t3.medium (on-demand) | ~40 |
-| 30 GB gp3 disk + 7 snapshots | ~5 |
-| S3 + KMS | ~2–5 |
+| EC2 t3.medium (on-demand) | ~30 |
+| 30 GB gp3 disk + 7 snapshots | ~4 |
+| S3 | ~1–3 |
 | SES | ~0.10 per 1,000 emails |
 | Elastic IP (attached) | ~4 |
-| **Total** | **~USD 50–55** |
+| **Total** | **~USD 40–45** |
 
 A 1-year Savings Plan on EC2 cuts its cost by roughly 30–40%.
