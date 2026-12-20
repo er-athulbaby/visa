@@ -40,6 +40,14 @@
             </section>
         @endif
 
+        @if ($retryApplicantId)
+            <form method="POST" action="{{ route('guest.retry', $retryApplicantId) }}" class="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4">
+                @csrf
+                @error('payment') <p class="{{ $err }}" role="alert">{{ $message }}</p> @enderror
+                <p class="text-[15px] leading-normal text-gray-700">Your application is saved and you haven't been charged.</p>
+                <button type="submit" class="h-[52px] rounded-xl bg-[#C8102E] text-base font-bold text-white hover:bg-[#B0102A]">Try payment again</button>
+            </form>
+        @else
         <form wire:submit="save" class="flex flex-col gap-5">
             <section class="{{ $card }}">
                 <div class="flex items-center gap-2.5">
@@ -200,9 +208,10 @@
             </button>
             @if ($guest)
                 <p class="text-center text-[13px] leading-normal text-gray-600">You'll pay the visa fee of {{ $event->currency }} {{ number_format($event->visa_fee, 3) }} on the next page. The receipt and invoice are emailed to you.</p>
-            @elseunless ($correcting)
+            @elseif (! $correcting)
                 <p class="text-center text-[13px] leading-normal text-gray-600">Saved applicants stay in draft until you pay the visa fee from your dashboard.</p>
             @endif
         </form>
+        @endif
     </div>
 </div>

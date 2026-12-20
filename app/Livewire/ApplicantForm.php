@@ -3,12 +3,15 @@
 namespace App\Livewire;
 
 use App\Enums\ApplicantStatus;
+use App\Http\Controllers\GuestRetryController;
 use App\Models\Applicant;
 use App\Models\Event;
 use App\Services\GuestAccount;
 use App\Services\ImageSanitizer;
 use App\Services\PassportOcr;
 use App\Services\PaymentService;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
@@ -63,6 +66,10 @@ class ApplicantForm extends Component
 
     /** Guests type their email twice: a typo would send the invoice and visa to a stranger. */
     public ?string $emailConfirmation = null;
+
+    /** Set when a guest's application was saved but Tap was unreachable. */
+    #[Locked]
+    public ?int $retryApplicantId = null;
 
     public function mount(?Event $event = null, ?Applicant $applicant = null): void
     {
@@ -249,7 +256,15 @@ class ApplicantForm extends Component
             RateLimiter::hit($limiter, 3600);
             session(['guest_applicant_id' => $created->id]);
 
-            return $this->redirect(app(PaymentService::class)->start($owner, $this->event, collect([$created->refresh()])));
+            try {
+                return $this->redirect(app(PaymentService::class)->start($owner, $this->event, collect([$created->refresh()])));
+            } catch (RequestException|ConnectionException $e) {
+                report($e);
+                $this->retryApplicantId = $created->id; // saved as a draft: offer "Try payment again", not a re-submit
+                $this->addError('payment', GuestRetryController::GATEWAY_DOWN);
+
+                return null;
+            }
         }
 
         return $this->redirectRoute('dashboard');

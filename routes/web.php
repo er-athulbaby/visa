@@ -32,9 +32,9 @@ Route::middleware(['auth', 'applicant'])->group(function () {
 
 Route::post('/webhooks/tap', \App\Http\Controllers\TapWebhookController::class)->name('tap.webhook');
 
-Route::get('/checkout/{payment}/return', \App\Http\Controllers\CheckoutReturnController::class)
-    ->middleware(['auth', 'applicant'])
-    ->name('checkout.return');
+// Signed URL (guests) or the signed-in owner; checked in the controller.
+Route::get('/checkout/{payment}/return', \App\Http\Controllers\CheckoutReturnController::class)->name('checkout.return');
+Route::post('/apply/retry/{applicant}', \App\Http\Controllers\GuestRetryController::class)->name('guest.retry');
 
 Route::middleware('auth')->group(function () {
     Route::get('/invoices/{invoice}', \App\Http\Controllers\InvoiceDownloadController::class)->name('invoices.download');
