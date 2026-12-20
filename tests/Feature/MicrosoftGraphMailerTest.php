@@ -5,7 +5,8 @@ use App\Services\AppSettings;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
-use Symfony\Component\Mailer\Bridge\MicrosoftGraph\Transport\MicrosoftGraphTransportFactory;
+use Symfony\Component\Mailer\Bridge\MicrosoftGraph\Transport\MicrosoftGraphApiTransport;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 it('sends mail through Microsoft 365 with the saved tenant, client and mailbox', function () {
     $requests = [];
@@ -16,7 +17,7 @@ it('sends mail through Microsoft 365 with the saved tenant, client and mailbox',
             ? new MockResponse(json_encode(['access_token' => 'tok', 'expires_in' => 3600]))
             : new MockResponse('', ['http_code' => 202]);
     });
-    app()->instance(MicrosoftGraphTransportFactory::class, new MicrosoftGraphTransportFactory(null, $client));
+    app()->instance(HttpClientInterface::class, $client);
 
     app(AppSettings::class)->save([
         'mail_method' => 'microsoft-graph', 'mail_from_address' => 'visa@boc.bh', 'mail_from_name' => 'BOC Visa Portal',
@@ -29,4 +30,12 @@ it('sends mail through Microsoft 365 with the saved tenant, client and mailbox',
     expect($requests)->toHaveCount(2)
         ->and($requests[0])->toBe('POST https://login.microsoftonline.com/tenant-123/oauth2/v2.0/token')
         ->and($requests[1])->toBe('POST https://graph.microsoft.com/v1.0/users/visa@boc.bh/sendMail');
+});
+
+it('builds the real Microsoft 365 transport without any test wiring', function () {
+    app(AppSettings::class)->save(['mail_method' => 'microsoft-graph', 'm365_tenant_id' => 't', 'm365_client_id' => 'c',
+        'm365_client_secret' => 's'], User::factory()->admin()->create());
+    app(AppSettings::class)->apply();
+
+    expect(Mail::mailer('microsoft-graph')->getSymfonyTransport())->toBeInstanceOf(MicrosoftGraphApiTransport::class);
 });

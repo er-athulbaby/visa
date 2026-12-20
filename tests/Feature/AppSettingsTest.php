@@ -69,6 +69,7 @@ it('does not crash when the settings table is missing', function () {
     Schema::drop('setting_changes');
     Schema::drop('settings');
     Cache::forget('app-settings');
+    app()->forgetInstance(AppSettings::class);
 
     app(AppSettings::class)->apply();
 
@@ -79,6 +80,7 @@ it('ignores a value that cannot be decrypted', function () {
     config(['visa.tap.secret_key' => 'sk_from_env']);
     DB::table('settings')->insert(['key' => 'tap_secret_key', 'value' => 'not-encrypted-garbage', 'created_at' => now(), 'updated_at' => now()]);
     Cache::forget('app-settings');
+    app()->forgetInstance(AppSettings::class); // as on the next request
 
     app(AppSettings::class)->apply();
 
@@ -102,4 +104,24 @@ it('falls back to .env when the cache store is unreachable', function () {
     app(AppSettings::class)->apply();
 
     expect(config('visa.tap.secret_key'))->toBe('sk_from_env');
+});
+
+it('reads the stored settings once per request', function () {
+    Cache::shouldReceive('rememberForever')->once()->andReturn([]);
+    $settings = new AppSettings;
+
+    $settings->get('smtp_host');
+    $settings->get('tap_secret_key');
+    $settings->get('mail_method');
+    expect(app(AppSettings::class))->toBe(app(AppSettings::class)); // one instance per request
+});
+
+it('turns off TLS when SMTP encryption is None', function () {
+    app(AppSettings::class)->save(['smtp_encryption' => 'none'], $this->admin);
+    app(AppSettings::class)->apply();
+    expect(config('mail.mailers.smtp.auto_tls'))->toBeFalse()->and(config('mail.mailers.smtp.scheme'))->toBe('smtp');
+
+    app(AppSettings::class)->save(['smtp_encryption' => 'ssl'], $this->admin);
+    app(AppSettings::class)->apply();
+    expect(config('mail.mailers.smtp.scheme'))->toBe('smtps');
 });

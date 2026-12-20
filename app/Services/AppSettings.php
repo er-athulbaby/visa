@@ -23,6 +23,9 @@ class AppSettings
 
     private const CACHE_KEY = 'app-settings';
 
+    /** @var array<string, string|null>|null loaded once per request (this class is a singleton) */
+    private ?array $loaded = null;
+
     public function get(string $key): ?string
     {
         $encrypted = $this->all()[$key] ?? null;
@@ -65,6 +68,7 @@ class AppSettings
         });
 
         Cache::forget(self::CACHE_KEY);
+        $this->loaded = null;
         Artisan::call('queue:restart'); // workers boot once; make them pick up the new settings
     }
 
@@ -92,6 +96,9 @@ class AppSettings
         }
         if (($encryption = $this->get('smtp_encryption')) !== null) {
             config(['mail.mailers.smtp.scheme' => $encryption === 'ssl' ? 'smtps' : 'smtp']);
+            if ($encryption === 'none') {
+                config(['mail.mailers.smtp.auto_tls' => false]); // otherwise Symfony still upgrades with STARTTLS
+            }
         }
     }
 
@@ -99,9 +106,9 @@ class AppSettings
     private function all(): array
     {
         try {
-            return Cache::rememberForever(self::CACHE_KEY, fn () => DB::table('settings')->pluck('value', 'key')->all());
+            return $this->loaded ??= Cache::rememberForever(self::CACHE_KEY, fn () => DB::table('settings')->pluck('value', 'key')->all());
         } catch (\Throwable) {
-            return []; // table not migrated yet, or the cache/database is unreachable: fall back to .env
+            return $this->loaded = []; // table not migrated yet, or the cache/database is unreachable: fall back to .env
         }
     }
 }

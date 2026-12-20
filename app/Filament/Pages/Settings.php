@@ -52,7 +52,7 @@ class Settings extends Page
         $method = $s->get('mail_method') ?? config('mail.default');
 
         $this->form->fill([
-            'mail_method' => in_array($method, ['smtp', 'microsoft-graph'], true) ? $method : null,
+            'mail_method' => in_array($method, ['smtp', 'microsoft-graph'], true) ? $method : 'default',
             'mail_from_address' => $s->get('mail_from_address') ?? config('mail.from.address'),
             'mail_from_name' => $s->get('mail_from_name') ?? config('mail.from.name'),
             'smtp_host' => $s->get('smtp_host') ?? config('mail.mailers.smtp.host'),
@@ -73,9 +73,9 @@ class Settings extends Page
         return $schema->statePath('data')->components([
             Section::make('Email')->description('How the app sends receipts, invoices, status updates and visas.')->columns(2)->schema([
                 Radio::make('mail_method')->label('Send email with')->required()->live()->columnSpanFull()
-                    ->options(['microsoft-graph' => 'Microsoft 365', 'smtp' => 'SMTP (e.g. Gmail)']),
-                TextInput::make('mail_from_address')->label('From address')->email()->required(),
-                TextInput::make('mail_from_name')->label('From name')->required()->maxLength(100),
+                    ->options(['microsoft-graph' => 'Microsoft 365', 'smtp' => 'SMTP (e.g. Gmail)', 'default' => 'Server default (from .env)']),
+                TextInput::make('mail_from_address')->label('From address')->email()->required(fn (Get $get) => $get('mail_method') !== 'default'),
+                TextInput::make('mail_from_name')->label('From name')->required(fn (Get $get) => $get('mail_method') !== 'default')->maxLength(100),
 
                 TextInput::make('smtp_host')->label('SMTP server')->visible($smtp)->required($smtp)->placeholder('smtp.gmail.com'),
                 TextInput::make('smtp_port')->label('Port')->visible($smtp)->required($smtp)->integer()->minValue(1)->maxValue(65535),
@@ -116,7 +116,11 @@ class Settings extends Page
     public function save(): void
     {
         $settings = app(AppSettings::class);
-        $settings->save($this->form->getState(), auth()->user());
+        $state = $this->form->getState();
+        if ($state['mail_method'] === 'default') {
+            $state['mail_method'] = null; // no saved method: .env decides
+        }
+        $settings->save($state, auth()->user());
         $settings->apply();
         Mail::purge();
 

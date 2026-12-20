@@ -89,3 +89,23 @@ it('lists recent changes with who made them', function () {
 
     Livewire::actingAs($this->admin)->test(Settings::class)->assertSee('Recent changes')->assertSee('Tap secret key')->assertSee('Ada Admin');
 });
+
+it('saves only the Tap key while email keeps the server default', function () {
+    config(['mail.default' => 'ses']);
+
+    Livewire::actingAs($this->admin)->test(Settings::class)
+        ->assertSet('data.mail_method', 'default')
+        ->fillForm(['tap_secret_key' => 'sk_live_NEWKEY5678'])->call('save')->assertHasNoFormErrors();
+
+    expect(app(AppSettings::class)->get('tap_secret_key'))->toBe('sk_live_NEWKEY5678')
+        ->and(app(AppSettings::class)->get('mail_method'))->toBeNull();
+});
+
+it('goes back to the server default when chosen', function () {
+    app(AppSettings::class)->save(['mail_method' => 'smtp'], $this->admin);
+
+    Livewire::actingAs($this->admin)->test(Settings::class)
+        ->fillForm(['mail_method' => 'default'])->call('save')->assertHasNoFormErrors();
+
+    expect(app(AppSettings::class)->get('mail_method'))->toBeNull();
+});
