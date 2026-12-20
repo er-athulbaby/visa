@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Services\AppSettings;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +20,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Admin-edited email and Tap settings override .env. Not while caching config: that would write the
+        // decrypted secrets into bootstrap/cache/config.php and freeze them there.
+        if (! in_array($_SERVER['argv'][1] ?? null, ['config:cache', 'optimize'], true)) {
+            app(AppSettings::class)->apply();
+        }
     }
 }
