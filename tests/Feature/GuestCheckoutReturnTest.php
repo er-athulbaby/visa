@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\URL;
 beforeEach(function () {
     Storage::fake(config('visa.disk'));
     RateLimiter::clear('guest-apply:127.0.0.1');
+    RateLimiter::clear('guest-apply-attempts:127.0.0.1');
 });
 
 /** A guest with one applicant whose checkout was started (applicant PendingPayment, payment Initiated). */
@@ -47,6 +48,13 @@ it('shows a guest their payment result via the signed return url', function () {
         ->assertSee('emailed')
         ->assertDontSee(route('dashboard'))
         ->assertDontSee('Download invoice');
+});
+
+it('accepts the signed return url with the tap_id Tap appends', function () {
+    fakeTap('CAPTURED');
+    [$payment] = guestPayment();
+
+    $this->get(URL::signedRoute('checkout.return', $payment).'&tap_id=chg_TEST1')->assertOk()->assertSee('Payment received');
 });
 
 it('rejects an unsigned or tampered guest return url', function () {
@@ -108,4 +116,38 @@ it('lets a guest retry when Tap was down at submit', function () {
     $applicant = Applicant::sole();
     expect($applicant->status)->toBe(ApplicantStatus::Draft)
         ->and(session('guest_applicant_id'))->toBe($applicant->id);
+});
+
+it('shows Try payment again when the guest comes back to the form in the same session', function () {
+    [, $applicant] = guestPayment();
+    $applicant->update(['status' => ApplicantStatus::Draft]); // e.g. Tap tab closed, reconcile reverted it
+
+    $this->withSession(['guest_applicant_id' => $applicant->id])->get(route('guest.apply', $applicant->event))
+        ->assertOk()->assertSee('Try payment again')->assertSee(route('guest.retry', $applicant))
+        ->assertDontSee('Continue to payment');
+
+    $this->flushSession();
+    $this->get(route('guest.apply', $applicant->event))->assertSee('Continue to payment'); // other browser: fresh form
+});
+
+it('shows the gateway error after a failed retry from the form', function () {
+    Http::fake(['api.tap.company/*' => Http::response([], 503)]);
+    [, $applicant] = guestPayment();
+    $applicant->update(['status' => ApplicantStatus::Draft]);
+    $form = route('guest.apply', $applicant->event);
+
+    $this->withSession(['guest_applicant_id' => $applicant->id])->from($form)
+        ->post(route('guest.retry', $applicant))->assertRedirect($form);
+    $this->get($form)->assertSee('The payment gateway is unavailable. Please try again in a few minutes.')->assertSee('Try payment again');
+});
+
+it('explains instead of crashing when a guest retries after the event closed', function () {
+    [, $applicant] = guestPayment();
+    $applicant->update(['status' => ApplicantStatus::Draft]);
+    $applicant->event->update(['is_open' => false]);
+
+    $this->withSession(['guest_applicant_id' => $applicant->id])->from('/somewhere')
+        ->post(route('guest.retry', $applicant))
+        ->assertRedirect('/somewhere')
+        ->assertSessionHasErrors(['payment' => 'This event is no longer accepting applications.']);
 });

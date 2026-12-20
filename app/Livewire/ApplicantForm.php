@@ -30,6 +30,8 @@ class ApplicantForm extends Component
 
     private const GUEST_SUBMISSIONS_PER_HOUR = 5;
 
+    private const GUEST_ATTEMPTS_PER_HOUR = 20;
+
     private const FIELDS = [
         'full_name', 'email', 'nationality', 'date_of_birth', 'passport_number', 'issuing_country',
         'passport_issue_date', 'passport_expiry_date',
@@ -88,6 +90,18 @@ class ApplicantForm extends Component
         abort_unless($event?->exists && $event->isAcceptingApplications(), 403, 'This event is not accepting applications.');
         $this->event = $event;
         $this->form = array_fill_keys(self::FIELDS, null);
+
+        // A guest back on the form with an unpaid application from this browser: offer the retry, not a fresh form
+        // (re-submitting would fail on the passport-unique rule).
+        $pending = $this->isGuest() && session('guest_applicant_id')
+            ? Applicant::where('id', session('guest_applicant_id'))->where('event_id', $event->id)->where('status', ApplicantStatus::Draft)->first()
+            : null;
+        if ($pending?->user->isGuest()) {
+            $this->retryApplicantId = $pending->id;
+            if ($error = session('errors')?->first('payment')) {
+                $this->addError('payment', $error);
+            }
+        }
     }
 
     public function updatedPassportScan(): void
@@ -203,10 +217,16 @@ class ApplicantForm extends Component
         }
 
         $limiter = 'guest-apply:'.request()->ip();
-        if ($this->isGuest() && RateLimiter::tooManyAttempts($limiter, self::GUEST_SUBMISSIONS_PER_HOUR)) {
-            $this->addError('guest', 'Too many applications from this network. Please try again later.');
+        $attempts = 'guest-apply-attempts:'.request()->ip(); // every try counts: stops probing which emails/passports exist
+        if ($this->isGuest()) {
+            if (RateLimiter::tooManyAttempts($limiter, self::GUEST_SUBMISSIONS_PER_HOUR)
+                || RateLimiter::tooManyAttempts($attempts, self::GUEST_ATTEMPTS_PER_HOUR)) {
+                $this->resetErrorBag();
+                $this->addError('guest', 'Too many applications from this network. Please try again later.');
 
-            return null;
+                return null;
+            }
+            RateLimiter::hit($attempts, 3600);
         }
 
         $this->form['passport_number'] = strtoupper(trim((string) ($this->form['passport_number'] ?? '')));

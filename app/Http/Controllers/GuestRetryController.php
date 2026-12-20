@@ -19,6 +19,10 @@ class GuestRetryController
             && $applicant->user->isGuest()
             && $applicant->status === ApplicantStatus::Draft, 403);
 
+        if (! $applicant->event->isAcceptingApplications()) {
+            return back()->withErrors(['payment' => 'This event is no longer accepting applications.']);
+        }
+
         try {
             return redirect()->away($payments->start($applicant->user, $applicant->event, collect([$applicant])));
         } catch (RequestException|ConnectionException $e) {

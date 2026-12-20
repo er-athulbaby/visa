@@ -81,3 +81,45 @@ it('hides Correct application from finance and on issued or rejected application
             ->assertActionHidden('correct');
     }
 });
+
+it('lets staff find unpaid guest applications but still hides account holders\' drafts', function () {
+    $guestDraft = Applicant::factory()->for(User::factory()->state(['password' => null]))->create();
+    $memberDraft = Applicant::factory()->create();
+
+    Livewire::actingAs($this->processor)->test(ListApplicants::class)
+        ->filterTable('status', ApplicantStatus::Draft->value)
+        ->assertCanSeeTableRecords([$guestDraft])
+        ->assertCanNotSeeTableRecords([$memberDraft]);
+});
+
+it('moves a guest\'s mail to the corrected email address', function () {
+    $guest = User::factory()->create(['email' => 'typo@exmaple.com', 'password' => null]);
+    $a = Applicant::factory()->for($guest)->status(ApplicantStatus::Submitted)->create(['email' => 'typo@exmaple.com']);
+
+    Livewire::actingAs($this->processor)->test(ViewApplicant::class, ['record' => $a->getRouteKey()])
+        ->callAction('correct', data: ['email' => 'Right@Example.com', 'note' => 'Email typo'])
+        ->assertHasNoActionErrors();
+
+    expect($guest->fresh()->email)->toBe('right@example.com')->and($a->fresh()->email)->toBe('Right@Example.com');
+});
+
+it('leaves an account holder\'s login email alone when staff correct the applicant email', function () {
+    $member = User::factory()->create(['email' => 'manager@example.com']);
+    $a = Applicant::factory()->for($member)->status(ApplicantStatus::Submitted)->create();
+
+    Livewire::actingAs($this->processor)->test(ViewApplicant::class, ['record' => $a->getRouteKey()])
+        ->callAction('correct', data: ['email' => 'athlete@example.com', 'note' => 'x'])->assertHasNoActionErrors();
+
+    expect($member->fresh()->email)->toBe('manager@example.com');
+});
+
+it('does not move a guest\'s mail onto an address that belongs to another account', function () {
+    User::factory()->create(['email' => 'taken@example.com']);
+    $guest = User::factory()->create(['email' => 'typo@exmaple.com', 'password' => null]);
+    $a = Applicant::factory()->for($guest)->status(ApplicantStatus::Submitted)->create();
+
+    Livewire::actingAs($this->processor)->test(ViewApplicant::class, ['record' => $a->getRouteKey()])
+        ->callAction('correct', data: ['email' => 'taken@example.com', 'note' => 'x'])->assertHasNoActionErrors();
+
+    expect($guest->fresh()->email)->toBe('typo@exmaple.com');
+});

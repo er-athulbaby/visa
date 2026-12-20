@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 beforeEach(function () {
     Storage::fake(config('visa.disk'));
     RateLimiter::clear('guest-apply:127.0.0.1');
+    RateLimiter::clear('guest-apply-attempts:127.0.0.1');
 });
 
 it('lists open events publicly with an Apply button', function () {
@@ -95,4 +96,16 @@ it('does not ask signed-in applicants to confirm their email', function () {
         ->assertOk()->assertDontSee('Confirm email')->assertDontSee('No account needed')
         ->assertSee('Saved applicants stay in draft until you pay the visa fee from your dashboard.')
         ->assertDontSee('@else');
+});
+
+it('limits all guest submission attempts to 20 per hour per IP, so the form cannot be used to look up accounts', function () {
+    User::factory()->create(['email' => 'taken@example.com']);
+    $form = guestForm(Event::factory()->create(), email: 'taken@example.com');
+
+    foreach (range(1, 20) as $i) {
+        $form->call('save')->assertSee('This email already has an account.');
+    }
+
+    $form->call('save')->assertSee('Too many applications from this network. Please try again later.')
+        ->assertDontSee('This email already has an account.');
 });

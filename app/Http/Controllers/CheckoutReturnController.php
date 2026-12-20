@@ -13,7 +13,8 @@ class CheckoutReturnController
 {
     public function __invoke(Request $request, Payment $payment, TapClient $tap, PaymentService $payments)
     {
-        abort_unless($request->hasValidSignature() || Gate::allows('view', $payment), 403);
+        // Tap appends ?tap_id=… to the return URL, which isn't part of what we signed.
+        abort_unless($request->hasValidSignatureWhileIgnoring(['tap_id']) || Gate::allows('view', $payment), 403);
 
         if ($payment->status === PaymentStatus::Initiated && $payment->tap_charge_id) {
             rescue(fn () => $payments->syncFromCharge($payment, $tap->retrieveCharge($payment->tap_charge_id)));

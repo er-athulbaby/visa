@@ -58,7 +58,10 @@ class ApplicantResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->whereNotIn('status', [ApplicantStatus::Draft->value, ApplicantStatus::PendingPayment->value])
+            // Unpaid applications stay hidden, except guests': staff follow those up by email or WhatsApp.
+            ->where(fn (Builder $q) => $q
+                ->whereNotIn('status', [ApplicantStatus::Draft->value, ApplicantStatus::PendingPayment->value])
+                ->orWhereHas('user', fn (Builder $u) => $u->whereNull('password')->where('role', Role::Applicant->value)))
             ->with(['event', 'assignedProcessor', 'user']);
     }
 

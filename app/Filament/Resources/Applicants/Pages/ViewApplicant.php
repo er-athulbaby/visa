@@ -6,6 +6,8 @@ use App\Enums\ApplicantStatus;
 use App\Enums\Role;
 use App\Exceptions\InvalidStatusTransition;
 use App\Filament\Resources\Applicants\ApplicantResource;
+use App\Models\Applicant;
+use App\Models\User;
 use App\Services\ApplicantFiles;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -96,19 +98,51 @@ class ViewApplicant extends ViewRecord
                     }
                 }
 
-                DB::transaction(function () use ($record, $updates, $data) {
+                $mailMoved = DB::transaction(function () use ($record, $updates, $data) {
                     $record->update($updates);
+                    $moved = $this->moveGuestMail($record);
                     $record->statusLogs()->create([
                         'from_status' => $record->status,
                         'to_status' => $record->status,
                         'user_id' => auth()->id(),
                         'note' => 'Corrected by staff: '.$data['note'],
                     ]);
+
+                    return $moved;
                 });
 
                 Storage::disk(config('visa.disk'))->delete(array_filter($old));
                 Notification::make()->title('Application corrected')->success()->send();
+                if ($mailMoved === false) {
+                    Notification::make()->title("Invoice and payment emails still go to {$record->user->email}")
+                        ->body('That address is the applicant\'s guest account; the new one is already used by another account or other applications.')
+                        ->warning()->persistent()->send();
+                }
             });
+    }
+
+    /**
+     * A guest's invoice and payment mail goes to their (passwordless) account email. When staff fix a mistyped
+     * applicant email, move the account too, if it only holds this applicant and the address is free.
+     * Returns null when nothing needed moving, true when moved, false when it could not be.
+     */
+    private function moveGuestMail(Applicant $record): ?bool
+    {
+        $owner = $record->user;
+        $email = strtolower(trim($record->email));
+
+        if (! $owner->isGuest() || $owner->email === $email) {
+            return null;
+        }
+
+        $free = ! User::whereRaw('lower(email) = ?', [$email])->whereKeyNot($owner->id)->exists();
+        if (! $free || $owner->applicants()->count() !== 1) {
+            return false;
+        }
+
+        $owner->update(['email' => $email]);
+
+        return true;
     }
 
     protected function getHeaderActions(): array
