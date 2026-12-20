@@ -54,6 +54,20 @@ class TapClient
         return $hashstring !== null && hash_equals($this->signature($payload), $hashstring);
     }
 
+    /** Read-only check that the configured key works. Null when OK, otherwise Tap's error (e.g. "Invalid API Key"). */
+    public function ping(): ?string
+    {
+        try {
+            $response = $this->http()->post('/charges/list', ['limit' => 1]);
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            return 'Could not reach Tap: '.$e->getMessage();
+        }
+
+        return $response->successful()
+            ? null
+            : ($response->json('errors.0.description') ?? 'HTTP '.$response->status());
+    }
+
     private function http(): PendingRequest
     {
         return Http::baseUrl(config('visa.tap.base_url'))
