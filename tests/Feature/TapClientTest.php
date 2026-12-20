@@ -16,7 +16,7 @@ it('creates a charge with the payment amount and redirect urls', function () {
         && $request['currency'] === 'BHD'
         && $request['source']['id'] === 'src_all'
         && $request['reference']['order'] === (string) $payment->id
-        && str_ends_with($request['redirect']['url'], "/checkout/{$payment->id}/return"));
+        && str_contains($request['redirect']['url'], "/checkout/{$payment->id}/return?signature="));
 });
 
 it('retrieves a charge', function () {

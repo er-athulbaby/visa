@@ -29,9 +29,14 @@
             <article class="{{ $card }} overflow-hidden">
                 <div class="h-1.5 bg-[#C8102E]"></div>
                 <div class="flex flex-col gap-3.5 p-4">
-                    <div class="flex flex-col gap-1">
-                        <h3 class="text-lg font-bold">{{ $event->name }}</h3>
-                        <p class="text-sm text-gray-600">{{ $event->start_date->format('d M Y') }} – {{ $event->end_date->format('d M Y') }}</p>
+                    <div class="flex items-center gap-3">
+                        @if ($logo = $event->logoUrl())
+                            <img src="{{ $logo }}" alt="{{ $event->name }} logo" class="h-10 w-auto max-w-24 shrink-0 object-contain">
+                        @endif
+                        <div class="flex flex-col gap-1">
+                            <h3 class="text-lg font-bold">{{ $event->name }}</h3>
+                            <p class="text-sm text-gray-600">{{ $event->start_date->format('d M Y') }} – {{ $event->end_date->format('d M Y') }}</p>
+                        </div>
                     </div>
                     <dl class="grid grid-cols-2 gap-2">
                         <div class="rounded-[10px] bg-gray-50 px-3 py-2.5">
@@ -87,9 +92,14 @@
                 $hasDraft = $applicants->contains('status', ApplicantStatus::Draft);
             @endphp
             <div class="{{ $card }} flex flex-col">
-                <div class="order-1 flex flex-col gap-0.5 border-b border-gray-200 px-4 py-4 lg:px-5">
-                    <h3 class="font-heading text-lg font-extrabold">{{ $event->name }}</h3>
-                    <span class="text-[13px] text-gray-600">{{ $applicants->count() }} {{ Str::plural('applicant', $applicants->count()) }}</span>
+                <div class="order-1 flex items-center gap-3 border-b border-gray-200 px-4 py-4 lg:px-5">
+                    @if ($logo = $event->logoUrl())
+                        <img src="{{ $logo }}" alt="{{ $event->name }} logo" class="h-10 w-auto max-w-24 shrink-0 object-contain">
+                    @endif
+                    <div class="flex flex-col gap-0.5">
+                        <h3 class="font-heading text-lg font-extrabold">{{ $event->name }}</h3>
+                        <span class="text-[13px] text-gray-600">{{ $applicants->count() }} {{ Str::plural('applicant', $applicants->count()) }}</span>
+                    </div>
                 </div>
 
                 <ul class="order-2 lg:order-3">

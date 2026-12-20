@@ -72,6 +72,12 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->is_active && in_array($this->role, $roles, true);
     }
 
+    /** Applied without an account: a passwordless applicant (see App\Services\GuestAccount). */
+    public function isGuest(): bool
+    {
+        return $this->role === Role::Applicant && $this->password === null;
+    }
+
     public function applicants(): HasMany
     {
         return $this->hasMany(Applicant::class);

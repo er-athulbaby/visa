@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\URL;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Http\Client\PendingRequest;
@@ -23,7 +24,8 @@ class TapClient
             'customer' => ['first_name' => $payer->name, 'email' => $payer->email],
             'source' => ['id' => 'src_all'],
             'post' => ['url' => route('tap.webhook')],
-            'redirect' => ['url' => route('checkout.return', $payment)],
+            // Signed so a guest (no account to sign in to) can see their result; see CheckoutReturnController.
+            'redirect' => ['url' => URL::signedRoute('checkout.return', $payment)],
         ])->throw()->json();
     }
 

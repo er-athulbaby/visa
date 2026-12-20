@@ -9,9 +9,12 @@
 
 <div class="font-sans text-gray-900">
     <header class="mx-auto flex max-w-2xl items-center gap-1 px-2 pt-4">
-        <a href="{{ route('dashboard') }}" wire:navigate aria-label="Back to dashboard" class="flex size-11 items-center justify-center text-gray-900">
+        <a href="{{ $guest ? route('guest.events') : route('dashboard') }}" wire:navigate aria-label="{{ $guest ? 'Back to events' : 'Back to dashboard' }}" class="flex size-11 items-center justify-center text-gray-900">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
         </a>
+        @if ($logo = $event->logoUrl())
+            <img src="{{ $logo }}" alt="{{ $event->name }} logo" class="mr-2 h-8 w-auto max-w-20 shrink-0 object-contain">
+        @endif
         <div class="flex flex-col">
             <h1 class="font-heading text-base font-extrabold">{{ $correcting ? 'Fix application' : ($applicant ? 'Edit applicant' : 'Add applicant') }}</h1>
             <span class="text-xs text-gray-600">{{ $event->name }}</span>
@@ -19,6 +22,13 @@
     </header>
 
     <div class="mx-auto max-w-2xl px-4 pt-5 pb-8">
+        @if ($guest)
+            <p class="mb-5 rounded-2xl border border-gray-200 bg-white p-4 text-[15px] leading-normal text-gray-700">
+                No account needed. We'll contact you by email or WhatsApp. Want to track your application?
+                <a href="{{ route('register') }}" class="font-semibold text-[#B0102A] hover:text-[#7F0B1E]">Create an account</a> instead.
+            </p>
+        @endif
+
         @if ($correcting && $applicant->correction_note)
             <section class="mb-5 flex flex-col gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-4" role="alert">
                 <div class="flex items-center gap-2.5">
@@ -30,6 +40,14 @@
             </section>
         @endif
 
+        @if ($retryApplicantId)
+            <form method="POST" action="{{ route('guest.retry', $retryApplicantId) }}" class="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4">
+                @csrf
+                @error('payment') <p class="{{ $err }}" role="alert">{{ $message }}</p> @enderror
+                <p class="text-[15px] leading-normal text-gray-700">Your application is saved and you haven't been charged.</p>
+                <button type="submit" class="h-[52px] rounded-xl bg-[#C8102E] text-base font-bold text-white hover:bg-[#B0102A]">Try payment again</button>
+            </form>
+        @else
         <form wire:submit="save" class="flex flex-col gap-5">
             <section class="{{ $card }}">
                 <div class="flex items-center gap-2.5">
@@ -113,8 +131,20 @@
                 <div class="flex flex-col gap-1.5">
                     <label class="{{ $label }}" for="email">Email</label>
                     <input id="email" type="email" wire:model="form.email" placeholder="applicant@example.com" class="{{ $input }}">
-                    @error('form.email') <p class="{{ $err }}">{{ $message }}</p> @enderror
+                    @error('form.email')
+                        <p class="{{ $err }}">{{ $message }}
+                            @if ($guest && str_contains($message, 'sign in')) <a href="{{ route('login') }}" class="font-semibold underline">Sign in</a> @endif
+                        </p>
+                    @enderror
                 </div>
+
+                @if ($guest)
+                    <div class="flex flex-col gap-1.5">
+                        <label class="{{ $label }}" for="emailConfirmation">Confirm email</label>
+                        <input id="emailConfirmation" type="email" wire:model="emailConfirmation" autocomplete="off" placeholder="Type the email again" class="{{ $input }}">
+                        @error('emailConfirmation') <p class="{{ $err }}">{{ $message }}</p> @enderror
+                    </div>
+                @endif
 
                 @foreach (['mobile' => 'Mobile', 'whatsapp' => 'WhatsApp'] as $key => $text)
                     @continue($key === 'whatsapp' && $sameAsMobile)
@@ -172,12 +202,16 @@
                 @error('confirmed') <p id="confirmed-error" class="mt-1 {{ $err }}">{{ $message }}</p> @enderror
             </div>
 
+            @error('guest') <p class="{{ $err }}" role="alert">{{ $message }}</p> @enderror
             <button type="submit" wire:loading.attr="disabled" class="h-[52px] rounded-xl bg-[#C8102E] text-base font-bold text-white hover:bg-[#B0102A] disabled:opacity-60">
-                {{ $correcting ? 'Resubmit application' : 'Save applicant' }}
+                {{ $correcting ? 'Resubmit application' : ($guest ? 'Continue to payment' : 'Save applicant') }}
             </button>
-            @unless ($correcting)
+            @if ($guest)
+                <p class="text-center text-[13px] leading-normal text-gray-600">You'll pay the visa fee of {{ $event->currency }} {{ number_format($event->visa_fee, 3) }} on the next page. The receipt and invoice are emailed to you.</p>
+            @elseif (! $correcting)
                 <p class="text-center text-[13px] leading-normal text-gray-600">Saved applicants stay in draft until you pay the visa fee from your dashboard.</p>
-            @endunless
+            @endif
         </form>
+        @endif
     </div>
 </div>

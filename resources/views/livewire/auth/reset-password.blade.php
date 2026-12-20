@@ -47,6 +47,8 @@ new #[Layout('components.layouts.auth')] class extends Component {
                 $user->forceFill([
                     'password' => Hash::make($this->password),
                     'remember_token' => Str::random(60),
+                    // The reset link proves they own the address (also how a guest claims their account).
+                    'email_verified_at' => $user->email_verified_at ?? now(),
                 ])->save();
 
                 event(new PasswordReset($user));

@@ -3,13 +3,18 @@
 namespace App\Livewire;
 
 use App\Enums\ApplicantStatus;
+use App\Http\Controllers\GuestRetryController;
 use App\Models\Applicant;
 use App\Models\Event;
-use App\Services\ImageSanitizer;
+use App\Services\ApplicantFiles;
+use App\Services\GuestAccount;
 use App\Services\PassportOcr;
+use App\Services\PaymentService;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use League\ISO3166\ISO3166;
 use libphonenumber\NumberParseException;
@@ -17,12 +22,15 @@ use libphonenumber\PhoneNumberFormat;
 use libphonenumber\PhoneNumberUtil;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
-use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 class ApplicantForm extends Component
 {
     use WithFileUploads;
+
+    private const GUEST_SUBMISSIONS_PER_HOUR = 5;
+
+    private const GUEST_ATTEMPTS_PER_HOUR = 20;
 
     private const FIELDS = [
         'full_name', 'email', 'nationality', 'date_of_birth', 'passport_number', 'issuing_country',
@@ -56,6 +64,13 @@ class ApplicantForm extends Component
 
     public bool $confirmed = false;
 
+    /** Guests type their email twice: a typo would send the invoice and visa to a stranger. */
+    public ?string $emailConfirmation = null;
+
+    /** Set when a guest's application was saved but Tap was unreachable. */
+    #[Locked]
+    public ?int $retryApplicantId = null;
+
     public function mount(?Event $event = null, ?Applicant $applicant = null): void
     {
         if ($applicant?->exists) {
@@ -75,6 +90,18 @@ class ApplicantForm extends Component
         abort_unless($event?->exists && $event->isAcceptingApplications(), 403, 'This event is not accepting applications.');
         $this->event = $event;
         $this->form = array_fill_keys(self::FIELDS, null);
+
+        // A guest back on the form with an unpaid application from this browser: offer the retry, not a fresh form
+        // (re-submitting would fail on the passport-unique rule).
+        $pending = $this->isGuest() && session('guest_applicant_id')
+            ? Applicant::where('id', session('guest_applicant_id'))->where('event_id', $event->id)->where('status', ApplicantStatus::Draft)->first()
+            : null;
+        if ($pending?->user->isGuest()) {
+            $this->retryApplicantId = $pending->id;
+            if ($error = session('errors')?->first('payment')) {
+                $this->addError('payment', $error);
+            }
+        }
     }
 
     public function updatedPassportScan(): void
@@ -161,6 +188,7 @@ class ApplicantForm extends Component
             'mobileNumber' => ['required', $this->phoneRule('mobileRegion', 'mobile')],
             'whatsappNumber' => $this->sameAsMobile ? [] : ['required', $this->phoneRule('whatsappRegion', 'WhatsApp')],
             'confirmed' => ['accepted'],
+            'emailConfirmation' => $this->isGuest() ? ['required', 'same:form.email'] : [],
             'passportScan' => [$editing ? 'nullable' : 'required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'photo' => [$editing ? 'nullable' : 'required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
         ];
@@ -172,6 +200,8 @@ class ApplicantForm extends Component
             'form.passport_expiry_date.after_or_equal' => 'The passport must be valid for at least 6 months after the event ends.',
             'form.passport_number.unique' => 'This passport is already registered for this event.',
             'confirmed.accepted' => 'Please confirm the details are correct.',
+            'emailConfirmation.required' => 'Please type the email address again.',
+            'emailConfirmation.same' => 'The two email addresses do not match.',
             'mobileNumber.required' => 'Enter a valid mobile number for the selected country.',
             'whatsappNumber.required' => 'Enter a valid WhatsApp number for the selected country.',
         ];
@@ -186,8 +216,31 @@ class ApplicantForm extends Component
             abort_unless($this->event->fresh()->isAcceptingApplications(), 403);
         }
 
+        $limiter = 'guest-apply:'.request()->ip();
+        $attempts = 'guest-apply-attempts:'.request()->ip(); // every try counts: stops probing which emails/passports exist
+        if ($this->isGuest()) {
+            if (RateLimiter::tooManyAttempts($limiter, self::GUEST_SUBMISSIONS_PER_HOUR)
+                || RateLimiter::tooManyAttempts($attempts, self::GUEST_ATTEMPTS_PER_HOUR)) {
+                $this->resetErrorBag();
+                $this->addError('guest', 'Too many applications from this network. Please try again later.');
+
+                return null;
+            }
+            RateLimiter::hit($attempts, 3600);
+        }
+
         $this->form['passport_number'] = strtoupper(trim((string) ($this->form['passport_number'] ?? '')));
         $this->validate();
+
+        $owner = $this->isGuest()
+            ? app(GuestAccount::class)->forEmail($this->form['email'], $this->form['full_name'])
+            : auth()->user();
+
+        if (! $owner) {
+            $this->addError('form.email', 'This email already has an account. Please sign in to apply.');
+
+            return null;
+        }
 
         $data = array_intersect_key($this->form, array_flip(self::FIELDS));
         $data['mobile'] = $this->toE164($this->mobileRegion, $this->mobileNumber);
@@ -196,11 +249,11 @@ class ApplicantForm extends Component
 
         if ($this->passportScan) {
             $old[] = $this->applicant?->passport_scan_path;
-            $data['passport_scan_path'] = $this->store($this->passportScan);
+            $data['passport_scan_path'] = ApplicantFiles::store($this->passportScan);
         }
         if ($this->photo) {
             $old[] = $this->applicant?->photo_path;
-            $data['photo_path'] = $this->store($this->photo);
+            $data['photo_path'] = ApplicantFiles::store($this->photo);
         }
         if ($this->ocrRaw) {
             $data['ocr_raw'] = $this->ocrRaw;
@@ -212,23 +265,35 @@ class ApplicantForm extends Component
                 $this->applicant->transitionTo(ApplicantStatus::Submitted, auth()->user(), 'Corrected by applicant');
             }
         } else {
-            auth()->user()->applicants()->create($data + ['event_id' => $this->event->id]);
+            $created = $owner->applicants()->create($data + ['event_id' => $this->event->id]);
         }
 
         Storage::disk(config('visa.disk'))->delete(array_filter($old));
 
+        if ($this->isGuest()) {
+            RateLimiter::hit($limiter, 3600);
+            session(['guest_applicant_id' => $created->id]);
+
+            try {
+                return $this->redirect(app(PaymentService::class)->start($owner, $this->event, collect([$created->refresh()])));
+            } catch (RequestException|ConnectionException $e) {
+                report($e);
+                $this->retryApplicantId = $created->id; // saved as a draft: offer "Try payment again", not a re-submit
+                $this->addError('payment', GuestRetryController::GATEWAY_DOWN);
+
+                return null;
+            }
+        }
+
         return $this->redirectRoute('dashboard');
     }
 
-    private function store(TemporaryUploadedFile $file): string
+    /** Applying without an account (see the guest.apply route). */
+    public function isGuest(): bool
     {
-        $isPdf = $file->getMimeType() === 'application/pdf';
-        $path = 'applicants/'.Str::uuid().($isPdf ? '.pdf' : '.jpg');
-
-        Storage::disk(config('visa.disk'))->put($path, $isPdf ? $file->get() : ImageSanitizer::toJpeg($file->get()));
-
-        return $path;
+        return ! auth()->check();
     }
+
 
     private function phoneCodes(): array
     {
@@ -248,6 +313,7 @@ class ApplicantForm extends Component
         return view('livewire.applicant-form', [
             'countries' => (new ISO3166)->all(),
             'phoneCodes' => $this->phoneCodes(),
-        ]);
+            'guest' => $this->isGuest(),
+        ])->layout($this->isGuest() ? 'components.layouts.guest' : 'components.layouts.app');
     }
 }

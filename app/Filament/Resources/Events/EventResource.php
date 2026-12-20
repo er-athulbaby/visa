@@ -9,6 +9,7 @@ use App\Models\Event;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -35,6 +36,10 @@ class EventResource extends Resource
                 ->live(onBlur: true)
                 ->afterStateUpdated(fn (Set $set, ?string $state, string $operation) => $operation === 'create' ? $set('slug', Str::slug((string) $state)) : null),
             TextInput::make('slug')->required()->alphaDash()->unique(ignoreRecord: true),
+            FileUpload::make('logo_path')->label('Logo')->image()
+                ->disk('public')->directory('event-logos')->visibility('public')
+                ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])->maxSize(1024)
+                ->helperText('PNG, JPG or WebP, up to 1 MB. Use a version that reads well on a white background.'),
             DatePicker::make('start_date')->required(),
             DatePicker::make('end_date')->required()->afterOrEqual('start_date'),
             DatePicker::make('application_deadline')->required()->beforeOrEqual('end_date'),
