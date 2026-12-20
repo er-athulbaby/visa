@@ -7,7 +7,7 @@ This guide sets up everything on **one EC2 server** in AWS Bahrain:
 
 Files (passports, photos, visas) go to S3, emails go through Amazon SES, and payments go through Tap.
 
-Replace `visa.boc.bh` everywhere with the real sub-domain.
+The portal runs at **https://pay.boc.bh**.
 
 **What you need before starting**
 - An AWS account you can sign in to as an admin.
@@ -75,7 +75,7 @@ The server uses this role, so **no AWS access keys go in `.env`**.
 
 ### A7. Fixed IP and DNS
 1. **EC2 → Elastic IPs** → **Allocate** → **Associate** with the `boc-visa` instance.
-2. In BOC's DNS, add an **A record**: `visa.boc.bh` → that Elastic IP.
+2. In BOC's DNS, add an **A record**: `pay.boc.bh` → that Elastic IP.
 
 ### A8. Daily disk snapshots
 **EC2 → Lifecycle Manager** → **Create lifecycle policy**:
@@ -141,7 +141,7 @@ Fill in at least:
 
 | Key | Value |
 |---|---|
-| `APP_URL` | `https://visa.boc.bh` |
+| `APP_URL` | `https://pay.boc.bh` |
 | `DB_PASSWORD` | the password from B3 |
 | `MAIL_FROM_ADDRESS` | an address on the SES-verified domain, e.g. `visa@boc.bh` |
 | `SUPPORT_EMAIL` | where applicants can write to for help |
@@ -165,11 +165,10 @@ sudo chown -R www-data:www-data storage bootstrap/cache
 ### B7. Web server and HTTPS
 ```bash
 sudo cp deploy/nginx.conf /etc/nginx/sites-available/visa
-sudo sed -i 's/visa.example.bh/visa.boc.bh/' /etc/nginx/sites-available/visa
 sudo ln -s /etc/nginx/sites-available/visa /etc/nginx/sites-enabled/
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d visa.boc.bh      # free HTTPS certificate, auto-renews
+sudo certbot --nginx -d pay.boc.bh      # free HTTPS certificate, auto-renews
 ```
 The DNS record from A7 must already point to the server for certbot to work.
 
@@ -188,7 +187,7 @@ cd /var/www/visa
 sudo -u www-data php artisan make:filament-user      # asks for name, email, password
 sudo -u www-data php artisan visa:make-admin admin@boc.bh
 ```
-Sign in at `https://visa.boc.bh/admin`. You will be asked to set up 2FA with an authenticator app. Then create the processor and finance users under **Staff users**.
+Sign in at `https://pay.boc.bh/admin`. You will be asked to set up 2FA with an authenticator app. Then create the processor and finance users under **Staff users**.
 
 > Do **not** run `db:seed` on production. The demo accounts are for local testing only.
 
@@ -214,7 +213,7 @@ Without it, every visitor appears to come from the proxy's IP and the allowlist 
 ## Part D — Go live with Tap
 Only after Part C passes: put the Tap **live** secret key in `.env` → `TAP_SECRET_KEY`, then run `php artisan optimize`.
 
-Tap needs no webhook setting in its dashboard. Each payment tells Tap to call `https://visa.boc.bh/webhooks/tap`.
+Tap needs no webhook setting in its dashboard. Each payment tells Tap to call `https://pay.boc.bh/webhooks/tap`.
 
 ---
 
