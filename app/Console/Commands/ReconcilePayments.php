@@ -27,7 +27,7 @@ class ReconcilePayments extends Command
             ->each(function (Payment $payment) use ($tap, $payments, $timeout) {
                 try {
                     $charge = [];
-                    if ($payment->tap_charge_id) {
+                    if ($payment->tap_charge_id && ! $payment->isSimulated()) {
                         try {
                             $charge = $tap->retrieveCharge($payment->tap_charge_id);
                         } catch (RequestException|ConnectionException $e) {
