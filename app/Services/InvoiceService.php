@@ -22,7 +22,7 @@ class InvoiceService
             $subtotal = (float) $payment->amount;
             $vat = round($subtotal * (float) $payment->event->vat_rate / 100, 3);
 
-            return $this->create($payment, 'invoice', config('visa.invoice.prefix'), $subtotal, $vat);
+            return $this->create($payment, 'invoice', $this->prefix($payment), $subtotal, $vat);
         });
     }
 
@@ -34,10 +34,16 @@ class InvoiceService
 
             return $payment->invoices()->where('type', 'credit_note')->first()
                 ?? $this->create(
-                    $payment, 'credit_note', config('visa.invoice.prefix').'-CN',
+                    $payment, 'credit_note', $this->prefix($payment).'-CN',
                     (float) $original->subtotal, (float) $original->vat_amount, $original,
                 );
         });
+    }
+
+    /** Simulated (test) payments get their own TEST series so the real numbering isn't used up. */
+    private function prefix(Payment $payment): string
+    {
+        return $payment->isSimulated() ? 'TEST' : config('visa.invoice.prefix');
     }
 
     private function create(Payment $payment, string $type, string $prefix, float $subtotal, float $vat, ?Invoice $references = null): Invoice

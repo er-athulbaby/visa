@@ -19,12 +19,19 @@ class AppSettings
 
     public const KEYS = ['mail_method', 'mail_from_address', 'mail_from_name', 'smtp_host', 'smtp_port',
         'smtp_encryption', 'smtp_username', 'smtp_password', 'm365_tenant_id', 'm365_client_id', 'm365_client_secret',
-        'tap_mode', 'tap_test_secret_key', 'tap_test_public_key', 'tap_live_secret_key', 'tap_live_public_key'];
+        'tap_mode', 'tap_test_secret_key', 'tap_test_public_key', 'tap_live_secret_key', 'tap_live_public_key',
+        'tap_simulate'];
 
     private const CACHE_KEY = 'app-settings';
 
     /** @var array<string, string|null>|null loaded once per request (this class is a singleton) */
     private ?array $loaded = null;
+
+    /** Test-only: pay without Tap. Never in live mode, whatever is saved. */
+    public function simulatesPayments(): bool
+    {
+        return $this->get('tap_mode') !== 'live' && $this->get('tap_simulate') === '1';
+    }
 
     public function get(string $key): ?string
     {

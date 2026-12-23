@@ -35,6 +35,8 @@ Route::post('/webhooks/tap', \App\Http\Controllers\TapWebhookController::class)-
 // Signed URL (guests) or the signed-in owner; checked in the controller.
 Route::get('/checkout/{payment}/return', \App\Http\Controllers\CheckoutReturnController::class)->name('checkout.return');
 Route::post('/apply/retry/{applicant}', \App\Http\Controllers\GuestRetryController::class)->name('guest.retry');
+// Test-only stand-in for Tap's checkout; signed link, and only while simulation is on in test mode.
+Route::match(['get', 'post'], '/checkout/{payment}/simulate', \App\Http\Controllers\SimulatedCheckoutController::class)->name('checkout.simulate');
 
 Route::middleware('auth')->group(function () {
     Route::get('/invoices/{invoice}', \App\Http\Controllers\InvoiceDownloadController::class)->name('invoices.download');

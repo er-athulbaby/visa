@@ -11,6 +11,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
@@ -36,7 +37,7 @@ class Settings extends Page
         'smtp_host' => 'SMTP server', 'smtp_port' => 'SMTP port', 'smtp_encryption' => 'SMTP encryption',
         'smtp_username' => 'SMTP username', 'smtp_password' => 'SMTP password',
         'm365_tenant_id' => 'Microsoft 365 tenant ID', 'm365_client_id' => 'Microsoft 365 client ID',
-        'm365_client_secret' => 'Microsoft 365 client secret', 'tap_mode' => 'Tap mode',
+        'm365_client_secret' => 'Microsoft 365 client secret', 'tap_mode' => 'Tap mode', 'tap_simulate' => 'Simulate payments',
         'tap_test_secret_key' => 'Tap test secret key', 'tap_test_public_key' => 'Tap test public key',
         'tap_live_secret_key' => 'Tap live secret key', 'tap_live_public_key' => 'Tap live public key',
     ];
@@ -64,6 +65,7 @@ class Settings extends Page
             'm365_tenant_id' => $s->get('m365_tenant_id'),
             'm365_client_id' => $s->get('m365_client_id'),
             'tap_mode' => $s->get('tap_mode') ?? 'test',
+            'tap_simulate' => $s->get('tap_simulate') === '1',
             'tap_test_public_key' => $s->get('tap_test_public_key'),
             'tap_live_public_key' => $s->get('tap_live_public_key'),
             // Secrets are never sent to the browser; blank keeps the saved one.
@@ -100,6 +102,9 @@ class Settings extends Page
                     ->helperText(fn (Get $get) => $get('tap_mode') === 'live'
                         ? 'Live mode: real cards are charged. Make sure a test payment worked first.'
                         : 'Test mode: use Tap\'s test cards. Switch to Live only when you are ready to take real payments.'),
+                Toggle::make('tap_simulate')->label('Simulate payments (no Tap)')->columnSpanFull()
+                    ->visible(fn (Get $get) => $get('tap_mode') !== 'live')
+                    ->helperText('For testing before the Tap keys work: payers see a "Simulated payment" page with Pay and Fail buttons instead of Tap. No money moves; invoices are numbered TEST-…. Turned off automatically in Live mode.'),
                 ...$this->tapKeys('test'),
                 ...$this->tapKeys('live'),
             ]),
@@ -128,6 +133,7 @@ class Settings extends Page
     {
         $settings = app(AppSettings::class);
         $state = $this->form->getState();
+        $state['tap_simulate'] = ($state['tap_simulate'] ?? false) && $state['tap_mode'] !== 'live' ? '1' : null; // never in live
         if ($state['mail_method'] === 'default') {
             $state['mail_method'] = null; // no saved method: .env decides
         }

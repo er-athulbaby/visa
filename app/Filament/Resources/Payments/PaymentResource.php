@@ -46,6 +46,9 @@ class PaymentResource extends Resource
                     ->summarize(Sum::make()->label('Paid total')->numeric(3)
                         ->query(fn ($query) => $query->where('status', PaymentStatus::Paid->value))),
                 TextColumn::make('tap_charge_id')->label('Tap charge')->searchable()->copyable(),
+                TextColumn::make('simulated')->label('')
+                    ->state(fn (Payment $record): ?string => $record->isSimulated() ? 'Simulated' : null)
+                    ->badge()->color('warning')->tooltip('Test-only simulated payment: no money was taken'),
                 TextColumn::make('status')->badge(),
             ])
             ->defaultSort('created_at', 'desc')

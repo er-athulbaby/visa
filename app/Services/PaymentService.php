@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use App\Enums\ApplicantStatus;
 use App\Enums\PaymentStatus;
 use App\Jobs\GenerateInvoice;
@@ -40,6 +42,12 @@ class PaymentService
             ]);
             $payment->applicants()->attach($applicants->pluck('id'));
             $applicants->each->transitionTo(ApplicantStatus::PendingPayment, $user);
+
+            if (app(AppSettings::class)->simulatesPayments()) {
+                $payment->update(['tap_charge_id' => 'sim_'.Str::uuid()]); // test only: see SimulatedCheckoutController
+
+                return URL::temporarySignedRoute('checkout.simulate', now()->addHour(), $payment);
+            }
 
             $charge = $this->tap->createCharge($payment, $user); // throws → whole transaction rolls back
             $payment->update(['tap_charge_id' => $charge['id']]);

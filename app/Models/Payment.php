@@ -26,6 +26,12 @@ class Payment extends Model
         ];
     }
 
+    /** Made by the test-only simulated checkout (Settings → Tap → Simulate payments), never by Tap. */
+    public function isSimulated(): bool
+    {
+        return str_starts_with((string) $this->tap_charge_id, 'sim_');
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
