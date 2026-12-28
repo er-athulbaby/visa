@@ -8,6 +8,8 @@
         <div class="mx-auto flex min-h-[calc(100svh-6px)] w-full max-w-md flex-col">
             {{ $slot }}
         </div>
+        <x-whatsapp-support />
+
         @fluxScripts
     </body>
 </html>
