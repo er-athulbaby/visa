@@ -24,8 +24,10 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use libphonenumber\NumberParseException;
+use libphonenumber\PhoneNumberUtil;
 
-/** Admin-only: how the app sends email (SMTP or Microsoft 365) and the Tap secret key. See App\Services\AppSettings. */
+/** Admin-only: email (SMTP or Microsoft 365), Tap keys and WhatsApp support numbers. See App\Services\AppSettings. */
 class Settings extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
@@ -40,6 +42,7 @@ class Settings extends Page
         'm365_client_secret' => 'Microsoft 365 client secret', 'tap_mode' => 'Tap mode', 'tap_simulate' => 'Simulate payments',
         'tap_test_secret_key' => 'Tap test secret key', 'tap_test_public_key' => 'Tap test public key',
         'tap_live_secret_key' => 'Tap live secret key', 'tap_live_public_key' => 'Tap live public key',
+        'whatsapp_technical' => 'WhatsApp technical support number', 'whatsapp_general' => 'WhatsApp general enquiries number',
     ];
 
     public ?array $data = [];
@@ -68,6 +71,8 @@ class Settings extends Page
             'tap_simulate' => $s->get('tap_simulate') === '1',
             'tap_test_public_key' => $s->get('tap_test_public_key'),
             'tap_live_public_key' => $s->get('tap_live_public_key'),
+            'whatsapp_technical' => $s->get('whatsapp_technical'),
+            'whatsapp_general' => $s->get('whatsapp_general'),
             // Secrets are never sent to the browser; blank keeps the saved one.
         ]);
     }
@@ -108,6 +113,12 @@ class Settings extends Page
                 ...$this->tapKeys('test'),
                 ...$this->tapKeys('live'),
             ]),
+            Section::make('WhatsApp support')->columns(2)
+                ->description('Applicants see a "WhatsApp help" button that opens a chat with these numbers. Leave a number blank to hide that category.')
+                ->schema([
+                    $this->whatsappNumber('whatsapp_technical', 'Technical support'),
+                    $this->whatsappNumber('whatsapp_general', 'General enquiries'),
+                ]),
         ]);
     }
 
@@ -193,6 +204,23 @@ class Settings extends Page
                 ->startsWith(["pk_{$mode}_"])->validationMessages(['starts_with' => "This must be a Tap {$mode} public key (starts with pk_{$mode}_)."])
                 ->helperText('Not secret. Only needed if Tap\'s card form is embedded later.'),
         ];
+    }
+
+    private function whatsappNumber(string $key, string $label): TextInput
+    {
+        return TextInput::make($key)->label($label)->tel()->telRegex('/.*/')->placeholder('+973 3600 1234')
+            ->helperText('With the country code. The number must be on WhatsApp.')
+            ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                $phones = PhoneNumberUtil::getInstance();
+                try {
+                    $valid = $phones->isValidNumber($phones->parse((string) $value)); // no default country: + is required
+                } catch (NumberParseException) {
+                    $valid = false;
+                }
+                if (! $valid) {
+                    $fail('Enter a valid number with its country code, e.g. +973 3600 1234.');
+                }
+            });
     }
 
     private function savedHint(string $key): string

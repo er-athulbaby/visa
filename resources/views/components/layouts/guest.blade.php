@@ -26,6 +26,8 @@
             {{ $slot }}
         </main>
 
+        <x-whatsapp-support />
+
         @fluxScripts
     </body>
 </html>
