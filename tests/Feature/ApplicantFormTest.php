@@ -267,7 +267,8 @@ it('shows the terms and the document deletion notice, and requires accepting the
     $event = Event::factory()->create();
 
     guestForm($event)
-        ->assertSeeInOrder(['Terms and Conditions', 'Bahrain Championship 2027', 'USD 65.00', 'I have read and agree to the Terms and Conditions'])
+        ->assertSeeInOrder(['Terms and Conditions', 'Bahrain Championship 2027', 'from the date of issuance', 'USD 65.00',
+            'Applicants Must Remain Outside Bahrain', 'I have read and agree to the Terms and Conditions', 'Scroll to the end of the terms to tick this box.'])
         ->assertSee('Your passport and other documents will be deleted within 30 days after the event ends.')
         ->set('termsAccepted', false)
         ->call('save')
