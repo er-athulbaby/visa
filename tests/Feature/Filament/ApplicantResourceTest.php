@@ -60,6 +60,14 @@ it('issues a visa without a reference number, also for applications claimed befo
     expect($a->fresh())->status->toBe(ApplicantStatus::Applied)->gov_reference_no->toBeNull();
 })->with([ApplicantStatus::Submitted, ApplicantStatus::InReview]);
 
+it('keeps a saved reference number when issue visa is submitted unchanged', function () {
+    $a = Applicant::factory()->status(ApplicantStatus::Submitted)->create(['gov_reference_no' => 'EV-123']);
+
+    Livewire::test(ViewApplicant::class, ['record' => $a->getRouteKey()])->callAction('issueVisa')->assertHasNoActionErrors();
+
+    expect($a->fresh())->status->toBe(ApplicantStatus::Applied)->gov_reference_no->toBe('EV-123');
+});
+
 it('rejects a submitted application directly', function () {
     $a = Applicant::factory()->status(ApplicantStatus::Submitted)->create();
 
