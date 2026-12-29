@@ -12,6 +12,8 @@ use App\Models\Event;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\User;
+use App\Notifications\NewSubmission;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -84,6 +86,7 @@ class PaymentService
             ]);
 
             $skipped = [];
+            $submitted = new EloquentCollection;
             foreach ($locked->applicants as $applicant) {
                 // Late: markFailed returned them to draft; anything else is now in another payment.
                 $ours = $applicant->status === ($late ? ApplicantStatus::Draft : ApplicantStatus::PendingPayment);
@@ -92,6 +95,7 @@ class PaymentService
                 }
                 if ($ours) {
                     $applicant->transitionTo(ApplicantStatus::Submitted);
+                    $submitted->push($applicant);
                 } else {
                     $skipped[] = $applicant->id;
                 }
@@ -105,6 +109,9 @@ class PaymentService
             }
 
             GenerateInvoice::dispatch($locked->fresh())->afterCommit();
+            if ($submitted->isNotEmpty()) {
+                NewSubmission::dispatch($locked->fresh(), $submitted);
+            }
         });
     }
 

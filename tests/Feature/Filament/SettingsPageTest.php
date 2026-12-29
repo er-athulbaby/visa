@@ -142,3 +142,16 @@ it('shows public keys in full, secret keys masked, and warns in live mode', func
         ->assertDontSee('sk_live_SECRETVALUE9876')->assertSee('••••9876')
         ->assertSee('Live mode: real cards are charged');
 });
+
+it('saves the new-application emails and refuses a bad address', function () {
+    Livewire::actingAs($this->admin)->test(Settings::class)
+        ->fillForm(['submission_emails' => ['visa@boc.bh', 'nope']])->call('save')->assertHasFormErrors(['submission_emails.1']);
+
+    Livewire::actingAs($this->admin)->test(Settings::class)
+        ->fillForm(['submission_emails' => ['visa@boc.bh', 'events@boc.bh']])->call('save')->assertHasNoFormErrors();
+    expect(app(AppSettings::class)->get('submission_emails'))->toBe('visa@boc.bh,events@boc.bh');
+
+    Livewire::actingAs($this->admin)->test(Settings::class)->assertFormSet(['submission_emails' => ['visa@boc.bh', 'events@boc.bh']])
+        ->fillForm(['submission_emails' => []])->call('save')->assertHasNoFormErrors();
+    expect(app(AppSettings::class)->get('submission_emails'))->toBeNull();
+});

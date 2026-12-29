@@ -20,7 +20,7 @@ class AppSettings
     public const KEYS = ['mail_method', 'mail_from_address', 'mail_from_name', 'smtp_host', 'smtp_port',
         'smtp_encryption', 'smtp_username', 'smtp_password', 'm365_tenant_id', 'm365_client_id', 'm365_client_secret',
         'tap_mode', 'tap_test_secret_key', 'tap_test_public_key', 'tap_live_secret_key', 'tap_live_public_key',
-        'tap_simulate', 'whatsapp_technical', 'whatsapp_general'];
+        'tap_simulate', 'whatsapp_technical', 'whatsapp_general', 'submission_emails'];
 
     private const CACHE_KEY = 'app-settings';
 

@@ -10,6 +10,7 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
@@ -43,6 +44,7 @@ class Settings extends Page
         'tap_test_secret_key' => 'Tap test secret key', 'tap_test_public_key' => 'Tap test public key',
         'tap_live_secret_key' => 'Tap live secret key', 'tap_live_public_key' => 'Tap live public key',
         'whatsapp_technical' => 'WhatsApp technical support number', 'whatsapp_general' => 'WhatsApp general enquiries number',
+        'submission_emails' => 'New application emails',
     ];
 
     public ?array $data = [];
@@ -73,6 +75,7 @@ class Settings extends Page
             'tap_live_public_key' => $s->get('tap_live_public_key'),
             'whatsapp_technical' => $s->get('whatsapp_technical'),
             'whatsapp_general' => $s->get('whatsapp_general'),
+            'submission_emails' => $s->get('submission_emails'),
             // Secrets are never sent to the browser; blank keeps the saved one.
         ]);
     }
@@ -101,6 +104,13 @@ class Settings extends Page
                 $this->secret('m365_client_secret', 'Client secret')->visible($m365)
                     ->helperText(fn () => $this->savedHint('m365_client_secret').' Mails are sent as the From address, which must be the mailbox the app is allowed to use.'),
             ]),
+            Section::make('New application alerts')
+                ->description('Sent each time an application is submitted and paid. Admins also see it under the bell in this panel.')
+                ->schema([
+                    TagsInput::make('submission_emails')->label('Email these addresses')->separator(',')->splitKeys(['Tab', ',', ' '])
+                        ->placeholder('Type an email and press Enter')->nestedRecursiveRules(['email', 'max:255'])
+                        ->helperText('Leave empty to email every active admin.'),
+                ]),
             Section::make('Payment (Tap)')->columns(2)->schema([
                 Radio::make('tap_mode')->label('Mode')->required()->live()->columnSpanFull()
                     ->options(['test' => 'Test (Tap test cards, nobody is charged)', 'live' => 'Live (real payments)'])
