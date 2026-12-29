@@ -27,15 +27,24 @@ class PassportOcr
         }
     }
 
-    private function readImage(string $absoluteImagePath): ?array
-    {
-        $cleaned = $this->cleanedCopies($absoluteImagePath);
+    /** [width, contrast boost, Tesseract threshold]: 2 judges light and dark locally (shadows, glare), 0 over the whole image. */
+    private const ATTEMPTS = [[1200, false, 2], [1600, true, 0], [1600, false, 2], [1200, true, 0], [2000, true, 0]];
 
-        try {
-            // Cleaned copies at a few sizes, then the original. The parser only accepts a read
-            // whose check digits pass, so the first accepted read is safe to use.
-            foreach ([...$cleaned, $absoluteImagePath] as $image) {
-                $text = $this->tesseract($image);
+    private const MAX_WIDTH = 2400;
+
+    private function readImage(string $path): ?array
+    {
+        // The parser only accepts a read whose check digits pass, so the first accepted read is safe to use.
+        // ponytail: fixed attempts, ~1s each; the MRZ model reads best when characters are ~25-45px tall.
+        // Add attempts here only if real scans need them.
+        if ($img = $this->grayscale($path)) {
+            foreach (self::ATTEMPTS as [$width, $contrast, $threshold]) {
+                $copy = $this->copy($img, $width, $contrast);
+                try {
+                    $text = $this->tesseract($copy, $threshold);
+                } finally {
+                    @unlink($copy);
+                }
                 if ($text === null) {
                     return null; // tesseract itself is broken; trying again won't help
                 }
@@ -43,13 +52,9 @@ class PassportOcr
                     return $fields;
                 }
             }
-
-            return null;
-        } finally {
-            foreach ($cleaned as $file) {
-                @unlink($file);
-            }
         }
+
+        return $this->parser->parse((string) $this->tesseract($path, 0));
     }
 
     /** Renders page 1 at 300 dpi with Poppler's pdftoppm; returns a temp PNG path or null. */
@@ -79,7 +84,7 @@ class PassportOcr
         return $png;
     }
 
-    private function tesseract(string $image): ?string
+    private function tesseract(string $image, int $threshold): ?string
     {
         try {
             $result = Process::timeout(30)->run([
@@ -87,6 +92,7 @@ class PassportOcr
                 '--tessdata-dir', config('visa.tessdata_dir'),
                 '-l', config('visa.tesseract_lang'),
                 '--psm', '6',
+                '-c', "thresholding_method={$threshold}",
             ]);
         } catch (\Throwable $e) {
             // Missing binary or bad path: OCR must never block the applicant form.
@@ -105,44 +111,38 @@ class PassportOcr
     }
 
     /**
-     * White page margins cropped (a scanned page's white sheet otherwise swamps Tesseract's
-     * black/white threshold), grayscale, stronger contrast, at a few widths. Returns temp PNG paths.
-     *
-     * @return list<string>
+     * The picture in grayscale with white page margins cropped (a scanned page's white sheet otherwise swamps
+     * the overall black/white threshold), or null when it can't be opened.
      */
-    private function cleanedCopies(string $path): array
+    private function grayscale(string $path): ?\GdImage
     {
         if (! is_file($path) || ! ($bytes = @file_get_contents($path))) {
-            return [];
+            return null;
         }
 
-        set_error_handler(fn () => true);
-        try {
-            $img = imagecreatefromstring($bytes);
-        } finally {
-            restore_error_handler();
+        if (! $img = ImageSanitizer::open($bytes)) {
+            return null;
         }
-        if ($img === false) {
-            return [];
+        if (imagesx($img) > self::MAX_WIDTH) {
+            $img = imagescale($img, self::MAX_WIDTH) ?: $img; // before the crop copies it: large photos cost memory and time
         }
 
         $img = imagecropauto($img, IMG_CROP_THRESHOLD, 0.1, 0xFFFFFF) ?: $img;
         imagefilter($img, IMG_FILTER_GRAYSCALE);
-        imagefilter($img, IMG_FILTER_CONTRAST, -40);
 
-        // ponytail: fixed widths; the MRZ model reads best when characters are ~25-45px tall.
-        // Up to 4 tesseract runs (~1s each) per read; add sizes here only if real scans need them.
-        $copies = [];
-        foreach ([1600, 1200, 2000] as $width) {
-            $scaled = imagescale($img, $width);
-            if ($scaled === false) {
-                continue;
-            }
-            $out = tempnam(sys_get_temp_dir(), 'mrz').'.png';
-            imagepng($scaled, $out);
-            $copies[] = $out;
+        return $img;
+    }
+
+    /** Writes a resized copy to a temp PNG and returns its path. */
+    private function copy(\GdImage $img, int $width, bool $contrast): string
+    {
+        $scaled = imagescale($img, $width) ?: $img;
+        if ($contrast) {
+            imagefilter($scaled, IMG_FILTER_CONTRAST, -40);
         }
+        $out = tempnam(sys_get_temp_dir(), 'mrz');
+        imagepng($scaled, $out);
 
-        return $copies;
+        return $out;
     }
 }

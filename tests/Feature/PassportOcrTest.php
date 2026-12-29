@@ -30,32 +30,27 @@ it('uses the bundled MRZ model', function () {
     });
 });
 
-it('reads a cleaned-up copy of the photo first, then falls back to the original', function () {
+it('tries cleaned-up copies, by local and by overall brightness, then the original', function () {
     $photo = tempnam(sys_get_temp_dir(), 'pp').'.png';
     $img = imagecreatetruecolor(600, 400);
     imagefill($img, 0, 0, imagecolorallocate($img, 230, 225, 215));
     imagepng($img, $photo);
 
-    Process::fake(['*' => Process::sequence()
-        ->push(Process::result(output: 'unreadable'))
-        ->push(Process::result(output: 'unreadable'))
-        ->push(Process::result(output: 'unreadable'))
-        ->push(Process::result(output: "P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<\nL898902C36UTO7408122F1204159ZE184226B<<<<<10\n")),
-    ]);
+    $runs = [];
+    Process::fake(function ($process) use (&$runs, $photo) {
+        $runs[] = [$process->command[1], in_array('thresholding_method=2', $process->command, true)];
 
-    $result = app(PassportOcr::class)->read($photo);
-
-    expect($result['passport_number'])->toBe('L898902C3');
-    $images = [];
-    Process::assertRan(function ($process) use (&$images) {
-        $images[] = $process->command[1];
-
-        return true;
+        return Process::result(output: $process->command[1] === $photo
+            ? "P<UTOERIKSSON<<ANNA<MARIA<<<<<<<<<<<<<<<<<<<\nL898902C36UTO7408122F1204159ZE184226B<<<<<10\n" : 'unreadable');
     });
-    expect($images)->toHaveCount(4)                  // 3 cleaned sizes, then the original
-        ->and(array_slice($images, 0, 3))->not->toContain($photo)
-        ->and($images[3])->toBe($photo);
-    foreach (array_slice($images, 0, 3) as $tmp) {
+
+    expect(app(PassportOcr::class)->read($photo)['passport_number'])->toBe('L898902C3');
+    $copies = array_slice($runs, 0, -1);
+    expect(end($runs)[0])->toBe($photo)
+        ->and(array_column($copies, 0))->not->toContain($photo)
+        ->and($runs[0][1])->toBeTrue()                                  // uneven light first
+        ->and(array_column($copies, 1))->toContain(false);              // and the overall threshold too
+    foreach ($copies as [$tmp]) {
         expect(file_exists($tmp))->toBeFalse();       // temp copies removed
     }
 
