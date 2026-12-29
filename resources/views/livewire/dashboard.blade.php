@@ -38,7 +38,7 @@
                             <p class="text-sm text-gray-600">{{ $event->start_date->format('d M Y') }} – {{ $event->end_date->format('d M Y') }}</p>
                         </div>
                     </div>
-                    <dl class="grid grid-cols-2 gap-2">
+                    <dl class="flex flex-col gap-2">
                         <div class="rounded-[10px] bg-gray-50 px-3 py-2.5">
                             <dt class="text-xs text-gray-600">Administrative Processing Fee</dt>
                             <dd class="mt-0.5 text-[15px] font-bold">{{ \App\Support\Money::format($event->currency, $event->visa_fee) }} <span class="text-xs font-normal text-gray-600">/ person (Non-refundable)</span></dd>
