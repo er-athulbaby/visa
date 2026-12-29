@@ -9,4 +9,3 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote')->hourly();
 
 Schedule::command('payments:reconcile')->everyTenMinutes()->withoutOverlapping();
-Schedule::command('files:purge')->dailyAt('02:00');
