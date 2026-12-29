@@ -8,13 +8,14 @@ use App\Models\User;
 use App\Services\AppSettings;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as PanelNotification;
+use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
-use Symfony\Component\Mailer\Bridge\MicrosoftGraph\Transport\MicrosoftGraphTransportFactory;
 use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\Mailer\Bridge\MicrosoftGraph\Transport\MicrosoftGraphTransportFactory;
 use Symfony\Component\Mailer\Transport\Dsn;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -38,6 +39,8 @@ class AppServiceProvider extends ServiceProvider
         Mail::extend('microsoft-graph', fn (array $config) => (new MicrosoftGraphTransportFactory(null, app(HttpClientInterface::class)))->create(
             new Dsn('microsoftgraph+api', 'default', $config['client_id'] ?? null, $config['client_secret'] ?? null,
                 null, ['tenantId' => $config['tenant_id'] ?? null])));
+
+        FilamentTimezone::set(config('visa.timezone'));
 
         Queue::failing(fn () => $this->alertAdmins());
 

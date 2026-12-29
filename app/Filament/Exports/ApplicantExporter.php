@@ -19,17 +19,17 @@ class ApplicantExporter extends Exporter
             ExportColumn::make('full_name'),
             ExportColumn::make('email'),
             ExportColumn::make('nationality'),
-            ExportColumn::make('date_of_birth'),
+            ExportColumn::make('date_of_birth')->formatStateUsing(fn ($state) => $state?->format('Y-m-d')),
             ExportColumn::make('passport_number'),
             ExportColumn::make('issuing_country'),
-            ExportColumn::make('passport_issue_date'),
-            ExportColumn::make('passport_expiry_date'),
+            ExportColumn::make('passport_issue_date')->formatStateUsing(fn ($state) => $state?->format('Y-m-d')),
+            ExportColumn::make('passport_expiry_date')->formatStateUsing(fn ($state) => $state?->format('Y-m-d')),
             ExportColumn::make('mobile'),
             ExportColumn::make('whatsapp'),
             ExportColumn::make('status')->formatStateUsing(fn ($state) => $state->label()),
             ExportColumn::make('gov_reference_no'),
-            ExportColumn::make('submitted_at'),
-            ExportColumn::make('issued_at'),
+            ExportColumn::make('submitted_at')->formatStateUsing(fn ($state) => $state?->setTimezone(config('visa.timezone'))->format('Y-m-d H:i')),
+            ExportColumn::make('issued_at')->formatStateUsing(fn ($state) => $state?->setTimezone(config('visa.timezone'))->format('Y-m-d H:i')),
         ];
     }
 

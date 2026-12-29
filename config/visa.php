@@ -1,6 +1,9 @@
 <?php
 
 return [
+    // Staff see times in this zone; the database stays in UTC.
+    'timezone' => 'Asia/Bahrain',
+
     // Disk for passports, photos, visas, invoices. 'local' (storage/app/private) in dev, 's3' in prod.
     'disk' => env('VISA_DISK', 'local'),
 
