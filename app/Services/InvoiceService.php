@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Support\Money;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -20,7 +21,7 @@ class InvoiceService
             }
 
             $subtotal = (float) $payment->amount;
-            $vat = round($subtotal * (float) $payment->event->vat_rate / 100, 3);
+            $vat = round($subtotal * (float) $payment->event->vat_rate / 100, Money::decimals($payment->currency));
 
             return $this->create($payment, 'invoice', $this->prefix($payment), $subtotal, $vat);
         });

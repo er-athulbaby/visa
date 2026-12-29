@@ -48,6 +48,7 @@ function validContact(): array
         'mobileRegion' => 'BH', 'mobileNumber' => '36001234',
         'whatsappRegion' => 'BH', 'whatsappNumber' => '36001234',
         'confirmed' => true,
+        'termsAccepted' => true,
     ];
 }
 

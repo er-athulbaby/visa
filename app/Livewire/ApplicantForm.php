@@ -64,6 +64,8 @@ class ApplicantForm extends Component
 
     public bool $confirmed = false;
 
+    public bool $termsAccepted = false;
+
     /** Guests type their email twice: a typo would send the invoice and visa to a stranger. */
     public ?string $emailConfirmation = null;
 
@@ -188,6 +190,7 @@ class ApplicantForm extends Component
             'mobileNumber' => ['required', $this->phoneRule('mobileRegion', 'mobile')],
             'whatsappNumber' => $this->sameAsMobile ? [] : ['required', $this->phoneRule('whatsappRegion', 'WhatsApp')],
             'confirmed' => ['accepted'],
+            'termsAccepted' => ['accepted'],
             'emailConfirmation' => $this->isGuest() ? ['required', 'same:form.email'] : [],
             'passportScan' => [$editing ? 'nullable' : 'required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'photo' => [$editing ? 'nullable' : 'required', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
@@ -200,6 +203,7 @@ class ApplicantForm extends Component
             'form.passport_expiry_date.after_or_equal' => 'The passport must be valid for at least 6 months after the event ends.',
             'form.passport_number.unique' => 'This passport is already registered for this event.',
             'confirmed.accepted' => 'Please confirm the details are correct.',
+            'termsAccepted.accepted' => 'Please accept the Terms and Conditions.',
             'emailConfirmation.required' => 'Please type the email address again.',
             'emailConfirmation.same' => 'The two email addresses do not match.',
             'mobileNumber.required' => 'Enter a valid mobile number for the selected country.',

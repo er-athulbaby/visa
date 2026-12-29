@@ -8,6 +8,7 @@ use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Filament\Resources\Payments\Pages\ViewPayment;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\ExportAction;
 use Filament\Actions\ViewAction;
@@ -42,9 +43,10 @@ class PaymentResource extends Resource
                 TextColumn::make('user.name')->label('Payer')->searchable(),
                 TextColumn::make('event.name')->label('Event'),
                 TextColumn::make('applicants_count')->counts('applicants')->label('Applicants'),
-                TextColumn::make('amount')->numeric(3)->prefix('BHD ')
-                    ->summarize(Sum::make()->label('Paid total')->numeric(3)
-                        ->query(fn ($query) => $query->where('status', PaymentStatus::Paid->value))),
+                TextColumn::make('amount')->formatStateUsing(fn (Payment $record) => Money::format($record->currency, $record->amount))
+                    // One total per currency: they can't be added together.
+                    ->summarize(array_map(fn (string $c) => Sum::make("paid_{$c}")->label("Paid total ({$c})")->numeric(Money::decimals($c))
+                        ->query(fn ($query) => $query->where('status', PaymentStatus::Paid->value)->where('currency', $c)), ['USD', 'BHD'])),
                 TextColumn::make('tap_charge_id')->label('Tap charge')->searchable()->copyable(),
                 TextColumn::make('simulated')->label('')
                     ->state(fn (Payment $record): ?string => $record->isSimulated() ? 'Simulated' : null)
@@ -73,7 +75,7 @@ class PaymentResource extends Resource
                 TextEntry::make('user.name')->label('Payer'),
                 TextEntry::make('user.email')->label('Payer email'),
                 TextEntry::make('event.name')->label('Event'),
-                TextEntry::make('amount')->numeric(3)->prefix('BHD '),
+                TextEntry::make('amount')->formatStateUsing(fn (Payment $record) => Money::format($record->currency, $record->amount)),
                 TextEntry::make('status')->badge(),
                 TextEntry::make('payment_method')->placeholder('—'),
                 TextEntry::make('tap_charge_id')->copyable(),
@@ -91,7 +93,7 @@ class PaymentResource extends Resource
                     TextEntry::make('number')->hiddenLabel()
                         ->url(fn (Invoice $record) => route('invoices.download', $record))->openUrlInNewTab(),
                     TextEntry::make('type')->hiddenLabel(),
-                    TextEntry::make('total')->numeric(3)->prefix('BHD ')->hiddenLabel(),
+                    TextEntry::make('total')->formatStateUsing(fn (Invoice $record) => Money::format($record->payment->currency, $record->total))->hiddenLabel(),
                 ]),
             ]),
         ]);

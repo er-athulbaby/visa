@@ -8,6 +8,7 @@ use App\Exceptions\InvalidStatusTransition;
 use App\Models\Applicant;
 use App\Models\Event;
 use App\Services\PaymentService;
+use App\Support\Money;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Gate;
@@ -65,7 +66,7 @@ class Dashboard extends Component
             $count = $applicants->where('status', ApplicantStatus::Draft)->whereIn('id', $this->selected)->count();
             $event = $applicants->first()->event;
 
-            return ['count' => $count, 'total' => $event->currency.' '.number_format($count * $event->visa_fee, 3)];
+            return ['count' => $count, 'total' => Money::format($event->currency, $count * $event->visa_fee)];
         });
 
         return view('livewire.dashboard', [

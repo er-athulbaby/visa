@@ -94,7 +94,7 @@ it('shows the guest note, the email confirmation and the event logo on the guest
 it('does not ask signed-in applicants to confirm their email', function () {
     $this->actingAs(User::factory()->create())->get(route('applicants.create', Event::factory()->create()))
         ->assertOk()->assertDontSee('Confirm email')->assertDontSee('No account needed')
-        ->assertSee('Saved applicants stay in draft until you pay the visa fee from your dashboard.')
+        ->assertSee('Saved applicants stay in draft until you pay the Administrative Processing Fee from your dashboard.')
         ->assertDontSee('@else');
 });
 

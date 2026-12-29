@@ -10,9 +10,9 @@
         </div>
 
         <div class="flex flex-col gap-1 text-center">
-            <h1 class="font-heading text-[26px] font-extrabold">Pay the visa fee</h1>
+            <h1 class="font-heading text-[26px] font-extrabold">Pay the Administrative Processing Fee</h1>
             <p class="text-[15px] text-gray-600">{{ $payment->event->name }} · {{ $count }} {{ Str::plural('applicant', $count) }}</p>
-            <p class="mt-2 text-3xl font-extrabold">{{ $payment->currency }} {{ number_format($payment->amount, 3) }}</p>
+            <p class="mt-2 text-3xl font-extrabold">{{ \App\Support\Money::format($payment->currency, $payment->amount) }}</p>
         </div>
 
         <form method="POST" action="{{ $action }}" class="flex flex-col gap-2.5">
