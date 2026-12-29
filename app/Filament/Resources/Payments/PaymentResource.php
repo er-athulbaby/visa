@@ -26,6 +26,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Grouping\Group;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 class PaymentResource extends Resource
 {
@@ -60,9 +61,9 @@ class PaymentResource extends Resource
                 SelectFilter::make('event')->relationship('event', 'name'),
                 Filter::make('created_at')
                     ->schema([DatePicker::make('from'), DatePicker::make('until')])
-                    ->query(fn (Builder $q, array $data) => $q
-                        ->when($data['from'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '>=', $d))
-                        ->when($data['until'] ?? null, fn ($q, $d) => $q->whereDate('created_at', '<=', $d))),
+                    ->query(fn (Builder $query, array $data) => $query // must be named $query: Filament injects it by name
+                        ->when($data['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', Carbon::parse($d, config('visa.timezone'))->startOfDay()->utc()))
+                        ->when($data['until'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', Carbon::parse($d, config('visa.timezone'))->endOfDay()->utc()))),
             ])
             ->headerActions([ExportAction::make()->exporter(PaymentExporter::class)])
             ->recordActions([ViewAction::make()]);

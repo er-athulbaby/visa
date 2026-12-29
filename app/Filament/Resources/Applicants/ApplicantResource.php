@@ -138,7 +138,7 @@ class ApplicantResource extends Resource
 
             $keep = true;
 
-            return response()->download($zipPath, 'applicant-documents-'.now()->format('Ymd-His').'.zip')->deleteFileAfterSend();
+            return response()->download($zipPath, 'applicant-documents-'.now(config('visa.timezone'))->format('Ymd-His').'.zip')->deleteFileAfterSend();
         } finally {
             if (! $keep) {
                 @unlink($zipPath);

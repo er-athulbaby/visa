@@ -5,7 +5,7 @@
         @foreach ($changes as $change)
             <li class="flex flex-wrap justify-between gap-2 py-2">
                 <span><strong>{{ $labels[$change->key] ?? $change->key }}</strong> changed by {{ $change->user_name ?? 'a deleted user' }}</span>
-                <time class="text-gray-600" datetime="{{ $change->created_at }}">{{ \Illuminate\Support\Carbon::parse($change->created_at)->format('d M Y, H:i') }}</time>
+                <time class="text-gray-600" datetime="{{ $change->created_at }}">{{ \Illuminate\Support\Carbon::parse($change->created_at)->setTimezone(config('visa.timezone'))->format('d M Y, H:i') }}</time>
             </li>
         @endforeach
     </ul>
