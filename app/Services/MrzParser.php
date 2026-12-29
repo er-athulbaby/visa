@@ -7,7 +7,11 @@ namespace App\Services;
  */
 class MrzParser
 {
-    private const LINE_LENGTH = 44;
+    /** Second line up to and including the expiry check digit; everything the form needs. */
+    private const CHECKED_LENGTH = 28;
+
+    /** Stray characters tolerated before a line. */
+    private const MAX_JUNK = 4;
 
     public static function checkDigit(string $value): int
     {
@@ -35,45 +39,59 @@ class MrzParser
         }
         [$l1, $l2] = $lines;
 
-        $number = substr($l2, 0, 9);
-        $dob = $this->digits(substr($l2, 13, 6));
-        $expiry = $this->digits(substr($l2, 21, 6));
-
-        $valid = self::checkDigit($number) === (int) $this->digits($l2[9])
-            && self::checkDigit($dob) === (int) $this->digits($l2[19])
-            && self::checkDigit($expiry) === (int) $this->digits($l2[27]);
-
-        if (! $valid) {
-            return null;
-        }
-
-        [$surname, $given] = array_pad(explode('<<', substr($l1, 5), 2), 2, '');
+        // SURNAME<<GIVEN<NAMES<<<<…: anything after the fillers is noise.
+        [$surname, $given] = array_pad(explode('<<', substr($l1, 5)), 2, '');
         $name = trim(preg_replace('/\s+/', ' ', str_replace('<', ' ', $given.' '.$surname)));
+        $number = substr($l2, 0, 9);
 
         return [
             'full_name' => $name,
             'passport_number' => rtrim($number, '<'),
             'nationality' => $this->country(substr($l2, 10, 3)),
             'issuing_country' => $this->country(substr($l1, 2, 3)),
-            'date_of_birth' => $this->date($dob, future: false),
-            'passport_expiry_date' => $this->date($expiry, future: true),
+            'date_of_birth' => $this->date($this->digits(substr($l2, 13, 6)), future: false),
+            'passport_expiry_date' => $this->date($this->digits(substr($l2, 21, 6)), future: true),
         ];
     }
 
-    /** @return array{0:string,1:string}|null */
+    /**
+     * The name line and the number line below it, without stray characters the OCR saw around them.
+     *
+     * @return array{0:string,1:string}|null
+     */
     private function findLines(string $text): ?array
     {
-        $candidates = [];
+        $nameLine = null;
         foreach (preg_split('/\R/', strtoupper($text)) as $line) {
             $line = preg_replace('/\s+/', '', $line);
-            if (strlen($line) >= 40 && preg_match('/^[A-Z0-9<]+$/', $line)) {
-                $candidates[] = substr(str_pad($line, self::LINE_LENGTH, '<'), 0, self::LINE_LENGTH);
+            if (strlen($line) < self::CHECKED_LENGTH || ! preg_match('/^[A-Z0-9<]+$/', $line)) {
+                continue;
+            }
+
+            if ($nameLine !== null && ($numbers = $this->numberLine($line))) {
+                return [$nameLine, $numbers];
+            }
+            if (preg_match('/^.{0,'.self::MAX_JUNK.'}?(P<.+)/', $line, $m) || preg_match('/^(P.+)/', $line, $m)) {
+                $nameLine = $m[1];
             }
         }
 
-        foreach ($candidates as $i => $line) {
-            if ($line[0] === 'P' && isset($candidates[$i + 1])) {
-                return [$line, $candidates[$i + 1]];
+        return null;
+    }
+
+    /** The line from the point where all three check digits (number, birth, expiry) pass; null if there is none. */
+    private function numberLine(string $line): ?string
+    {
+        for ($start = 0; $start <= self::MAX_JUNK && strlen($line) - $start >= self::CHECKED_LENGTH; $start++) {
+            $l = substr($line, $start);
+            $dob = $this->digits(substr($l, 13, 6));
+            $expiry = $this->digits(substr($l, 21, 6));
+
+            if (ctype_digit($dob) && ctype_digit($expiry)
+                && self::checkDigit(substr($l, 0, 9)) === (int) $this->digits($l[9])
+                && self::checkDigit($dob) === (int) $this->digits($l[19])
+                && self::checkDigit($expiry) === (int) $this->digits($l[27])) {
+                return $l;
             }
         }
 
