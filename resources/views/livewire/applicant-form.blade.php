@@ -201,15 +201,18 @@
                 @error('confirmed') <p id="confirmed-error" class="mt-1 {{ $err }}">{{ $message }}</p> @enderror
             </div>
 
-            {{-- wire:ignore.self: keep it open when the form re-renders. --}}
-            <x-terms wire:ignore.self />
-
-            <div>
-                <label class="flex cursor-pointer items-start gap-3 rounded-[14px] border border-gray-200 bg-white px-4 py-3.5 text-sm leading-normal text-gray-700">
-                    <input type="checkbox" wire:model="termsAccepted" @error('termsAccepted') aria-invalid="true" aria-describedby="terms-error" @enderror class="mt-px size-[22px] flex-none accent-[#C8102E]">
-                    <span>I have read and agree to the Terms and Conditions.</span>
-                </label>
-                @error('termsAccepted') <p id="terms-error" class="mt-1 {{ $err }}">{{ $message }}</p> @enderror
+            {{-- The box can only be ticked after scrolling through the terms. --}}
+            <div x-data="{ termsRead: false }" class="flex flex-col gap-3">
+                <x-terms />
+                <div>
+                    <label class="flex items-start gap-3 rounded-[14px] border border-gray-200 bg-white px-4 py-3.5 text-sm leading-normal text-gray-700" :class="termsRead ? 'cursor-pointer' : 'cursor-not-allowed'">
+                        <input type="checkbox" wire:model="termsAccepted" x-bind:disabled="! termsRead" aria-describedby="terms-hint terms-error" @error('termsAccepted') aria-invalid="true" @enderror class="mt-px size-[22px] flex-none accent-[#C8102E] disabled:cursor-not-allowed disabled:opacity-50">
+                        <span>I have read and agree to the Terms and Conditions.
+                            <span id="terms-hint" x-show="! termsRead" class="block text-[13px] text-gray-600">Scroll to the end of the terms to tick this box.</span>
+                        </span>
+                    </label>
+                    @error('termsAccepted') <p id="terms-error" class="mt-1 {{ $err }}">{{ $message }}</p> @enderror
+                </div>
             </div>
 
             <p class="text-[13px] leading-normal text-gray-600">Your passport and other documents will be deleted within 30 days after the event ends.</p>
