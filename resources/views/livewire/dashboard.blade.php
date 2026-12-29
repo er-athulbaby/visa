@@ -135,7 +135,7 @@
                                 @if ($s === ApplicantStatus::Draft)
                                     <button type="button" wire:click="delete({{ $a->id }})" wire:confirm="Delete this applicant?" class="inline-flex min-h-11 items-center text-sm font-semibold text-[#B91C1C]">Delete</button>
                                 @endif
-                                @if ($s === ApplicantStatus::VisaIssued)
+                                @if ($s === ApplicantStatus::VisaIssued && $a->visa_pdf_path)
                                     <a href="{{ route('applicant.file', [$a, 'visa']) }}" class="{{ $action }}">Download visa</a>
                                 @endif
                             </div>

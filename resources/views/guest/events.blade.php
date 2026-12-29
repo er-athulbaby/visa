@@ -67,7 +67,7 @@
                 <div class="rounded-[18px] border-[1.5px] border-dashed border-gray-300 px-5 py-4 text-sm leading-normal text-gray-600">More events appear here when BOC opens applications for them.</div>
             @endif
 
-            <p class="mt-2 text-[13px] leading-normal text-gray-600">Passport data is stored securely in the EU (Ireland) and deleted 90 days after the event ends. Already applied? <a href="{{ route('login') }}" class="text-[#B0102A] hover:text-[#7F0B1E]">Sign in</a> or check your email for updates.</p>
+            <p class="mt-2 text-[13px] leading-normal text-gray-600">Documents are stored securely and deleted {{ config('visa.file_retention_days') }} days after the event ends. Already applied? <a href="{{ route('login') }}" class="text-[#B0102A] hover:text-[#7F0B1E]">Sign in</a> or check your email for updates.</p>
         </div>
     </div>
 </x-layouts.guest>

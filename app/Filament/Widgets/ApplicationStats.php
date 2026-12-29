@@ -20,9 +20,7 @@ class ApplicationStats extends StatsOverviewWidget
         $count = fn (ApplicantStatus $s) => Applicant::where('status', $s->value)->count();
 
         return [
-            Stat::make('Waiting', $count(ApplicantStatus::Submitted))->description('Submitted, unclaimed'),
-            Stat::make('Claimed by me', Applicant::where('status', ApplicantStatus::InReview->value)
-                ->where('assigned_processor_id', auth()->id())->count()),
+            Stat::make('Waiting', $count(ApplicantStatus::Submitted) + $count(ApplicantStatus::InReview))->description('Not yet processed'),
             Stat::make('Applied', $count(ApplicantStatus::Applied)),
             Stat::make('Visas issued', $count(ApplicantStatus::VisaIssued)),
         ];

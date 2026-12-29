@@ -29,5 +29,5 @@ it('renders primary buttons solid BOC red with white text, including on hover', 
 });
 
 it('shows the BOC logo large enough to read in the staff panel', function () {
-    expect(\Filament\Facades\Filament::getPanel('admin')->getBrandLogoHeight())->toBe('4.5rem');
+    expect(\Filament\Facades\Filament::getPanel('admin')->getBrandLogoHeight())->toBe('6rem');
 });

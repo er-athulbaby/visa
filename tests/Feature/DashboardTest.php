@@ -79,3 +79,13 @@ it('keeps staff out of the applicant portal', function () {
         ->get(route('dashboard'))
         ->assertRedirect(route('filament.admin.pages.dashboard'));
 });
+
+it('hides the visa download once the file has been deleted', function () {
+    $a = Applicant::factory()->status(ApplicantStatus::VisaIssued)->create(['visa_pdf_path' => 'visas/v.pdf']);
+    $this->actingAs($a->user);
+
+    $this->get(route('dashboard'))->assertSee('Download visa');
+
+    $a->forceFill(['visa_pdf_path' => null])->save();
+    $this->get(route('dashboard'))->assertDontSee('Download visa');
+});

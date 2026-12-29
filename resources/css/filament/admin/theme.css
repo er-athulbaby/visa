@@ -24,3 +24,15 @@
 .fi-wi-stats-overview-stat {
     border-radius: 1rem;
 }
+
+.fi-sidebar-header {
+    height: 6.5rem;
+}
+
+/* Fits the 6rem logo. Filament sizes the sidebar from this, so a taller bar without it cuts off the user menu.
+   Phones show the logo in the slide-out menu instead of the bar. */
+@media (width >= 64rem) {
+    .fi-body {
+        --topbar-height: 6.5rem;
+    }
+}

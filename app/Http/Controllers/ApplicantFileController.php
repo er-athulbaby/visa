@@ -12,13 +12,16 @@ class ApplicantFileController
     {
         Gate::authorize($kind === 'visa' ? 'downloadVisa' : 'viewDocuments', $applicant);
 
-        $path = match ($kind) {
-            'passport' => $applicant->passport_scan_path,
-            'photo' => $applicant->photo_path,
-            'visa' => $applicant->visa_pdf_path,
-        };
+        $path = $applicant->documentPath($kind);
         abort_unless($path, 404);
+        $disk = Storage::disk(config('visa.disk'));
 
-        return redirect(Storage::disk(config('visa.disk'))->temporaryUrl($path, now()->addMinutes(5)));
+        if (request()->boolean('download')) {
+            abort_unless($disk->exists($path), 404);
+
+            return $disk->download($path, $applicant->documentName($kind));
+        }
+
+        return redirect($disk->temporaryUrl($path, now()->addMinutes(5)));
     }
 }

@@ -24,7 +24,8 @@ return [
 
     'checkout_timeout_minutes' => (int) env('CHECKOUT_TIMEOUT_MINUTES', 30),
 
-    'file_retention_days' => (int) env('VISA_FILE_RETENTION_DAYS', 90),
+    // Days after the event ends until passports, photos and visas are deleted. Shown to applicants, so not set per server.
+    'file_retention_days' => 30,
 
     // Staff 2FA is mandatory. Only turn off on a local dev machine (ADMIN_REQUIRE_2FA=false).
     'admin_require_2fa' => (bool) env('ADMIN_REQUIRE_2FA', true),

@@ -37,7 +37,7 @@ It holds only the documents the app creates or receives. The app makes these fol
 | `invoices/` | invoice and credit-note PDFs |
 
 > Bucket names are global; if taken, add a suffix (e.g. `boc-visa-files-ie`) and use that name in `.env` → `AWS_BUCKET`.
-> **Don't add an S3 expiry rule.** The app deletes applicant files itself, 90 days after the event ends, and invoices are financial records to keep.
+> **Don't add an S3 expiry rule.** The app deletes passports, photos and visas itself, 30 days after the event ends, and invoices are financial records to keep.
 
 ### A3. IAM role for the server
 **IAM** → **Policies** → **Create policy** → JSON:
@@ -222,7 +222,7 @@ Without it, every visitor appears to come from the proxy's IP and the allowlist 
    2. Add an applicant and use "Read details from passport" with a real passport image.
    3. Pay with a **Tap test card**.
    4. Check that the receipt and invoice emails arrive.
-4. As a processor: Claim → Applied → Issue visa. The applicant receives the visa email.
+4. As a processor: Issue visa (reference number optional) → Upload visa. The applicant receives the visa email.
 5. Check `storage/logs/laravel.log` for errors. In particular, the Tap webhook `/webhooks/tap` must not show 403.
 6. If you set `ADMIN_IP_ALLOWLIST`: opening `/admin` from another network returns 403.
 

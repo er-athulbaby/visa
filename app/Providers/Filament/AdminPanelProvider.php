@@ -37,7 +37,7 @@ class AdminPanelProvider extends PanelProvider
             ->font('Inter')
             ->sidebarCollapsibleOnDesktop()
             ->brandLogo(asset('images/boc-logo.png'))
-            ->brandLogoHeight('4.5rem')
+            ->brandLogoHeight('6rem')
             ->favicon(asset('images/boc-logo.png'))
             ->colors([
                 // BOC red is the 600 shade, so buttons are solid #C8102E with white text (Color::hex() made a
