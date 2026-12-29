@@ -175,7 +175,7 @@ class ApplicantResource extends Resource
             Section::make('Passport')->columns(3)->schema([
                 TextEntry::make('passport_number')->copyable(),
                 TextEntry::make('issuing_country')->label('Country of issue'),
-                TextEntry::make('passport_issue_date')->date(),
+                TextEntry::make('passport_issue_date')->date()->placeholder('Not provided'),
                 TextEntry::make('passport_expiry_date')->date(),
                 TextEntry::make('gov_reference_no')->label('Gov. reference')->placeholder('—'),
                 TextEntry::make('correction_note')->placeholder('—'),

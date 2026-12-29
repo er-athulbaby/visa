@@ -2,7 +2,7 @@
 @php($id = $attributes->get('id', $name))
 <div class="flex flex-col gap-1.5">
     <div class="flex items-baseline justify-between">
-        <label for="{{ $id }}" class="text-sm font-semibold">{{ $label }}</label>
+        <label for="{{ $id }}" class="text-sm font-semibold">{{ $label }} @if ($attributes->has('required'))<x-required />@endif</label>
         {{ $aside ?? '' }}
     </div>
     @if ($type === 'password')

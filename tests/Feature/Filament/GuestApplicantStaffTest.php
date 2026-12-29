@@ -123,3 +123,14 @@ it('does not move a guest\'s mail onto an address that belongs to another accoun
 
     expect($guest->fresh()->email)->toBe('typo@exmaple.com');
 });
+
+it('lets staff correct an application that has no date of issue', function () {
+    $a = Applicant::factory()->status(ApplicantStatus::Submitted)->create(['passport_issue_date' => null]);
+
+    Livewire::actingAs($this->processor)->test(ViewApplicant::class, ['record' => $a->getRouteKey()])
+        ->assertSee('Not provided')
+        ->callAction('correct', data: ['full_name' => 'Fixed Name', 'note' => 'typo'])
+        ->assertHasNoActionErrors();
+
+    expect($a->fresh())->full_name->toBe('Fixed Name')->passport_issue_date->toBeNull();
+});

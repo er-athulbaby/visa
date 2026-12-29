@@ -184,8 +184,8 @@ class ApplicantForm extends Component
             'form.date_of_birth' => ['required', 'date', 'before:today'],
             'form.passport_number' => ['required', 'string', 'max:20', 'regex:/^[A-Z0-9]+$/',
                 Rule::unique('applicants', 'passport_number')->where('event_id', $this->event->id)->ignore($this->applicant?->id)],
-            'form.passport_issue_date' => ['required', 'date', 'before_or_equal:today'],
-            'form.passport_expiry_date' => ['required', 'date', 'after:form.passport_issue_date',
+            'form.passport_issue_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'form.passport_expiry_date' => ['required', 'date', ...(($this->form['passport_issue_date'] ?? null) ? ['after:form.passport_issue_date'] : []),
                 'after_or_equal:'.$this->event->minimumPassportExpiry()->toDateString()],
             'mobileNumber' => ['required', $this->phoneRule('mobileRegion', 'mobile')],
             'whatsappNumber' => $this->sameAsMobile ? [] : ['required', $this->phoneRule('whatsappRegion', 'WhatsApp')],
@@ -234,6 +234,7 @@ class ApplicantForm extends Component
         }
 
         $this->form['passport_number'] = strtoupper(trim((string) ($this->form['passport_number'] ?? '')));
+        $this->form['passport_issue_date'] = ($this->form['passport_issue_date'] ?? null) ?: null; // a cleared date input sends ''
         $this->validate();
 
         $owner = $this->isGuest()
