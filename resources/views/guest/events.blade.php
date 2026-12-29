@@ -4,7 +4,7 @@
         ['A photo or scan', 'of the passport page with your picture (JPG, PNG or PDF, up to 5 MB)'],
         ['A personal photo', 'on a white background'],
         ['An email and mobile number', ', ideally on WhatsApp'],
-        ['A way to pay', 'the visa fee online'],
+        ['A way to pay', 'the Administrative Processing Fee online'],
     ];
 @endphp
 <x-layouts.guest>
@@ -49,7 +49,7 @@
                     </div>
                     <div class="flex flex-wrap items-center gap-3 border-t border-gray-100 pt-4">
                         <dl class="flex flex-[1_1_280px] flex-wrap gap-6">
-                            <div class="flex flex-col gap-0.5"><dt class="text-xs text-gray-600">Visa fee</dt><dd class="text-base font-bold">{{ $event->currency }} {{ number_format($event->visa_fee, 3) }} <span class="text-[13px] font-normal text-gray-600">/ person</span></dd></div>
+                            <div class="flex flex-col gap-0.5"><dt class="text-xs text-gray-600">Administrative Processing Fee</dt><dd class="text-base font-bold">{{ \App\Support\Money::format($event->currency, $event->visa_fee) }} <span class="text-[13px] font-normal text-gray-600">/ person (Non-refundable)</span></dd></div>
                             <div class="flex flex-col gap-0.5"><dt class="text-xs text-gray-600">Apply by</dt><dd class="text-base font-bold">{{ $event->application_deadline->format('j M Y') }}</dd></div>
                             <div class="flex flex-col gap-0.5"><dt class="text-xs text-gray-600">Closes in</dt><dd class="text-base font-bold text-[#9F1239]">{{ $event->closesIn() }}</dd></div>
                         </dl>

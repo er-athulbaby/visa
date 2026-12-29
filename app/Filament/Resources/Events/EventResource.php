@@ -6,10 +6,12 @@ use App\Filament\Resources\Events\Pages\CreateEvent;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\Pages\ListEvents;
 use App\Models\Event;
+use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -43,7 +45,8 @@ class EventResource extends Resource
             DatePicker::make('start_date')->required(),
             DatePicker::make('end_date')->required()->afterOrEqual('start_date'),
             DatePicker::make('application_deadline')->required()->beforeOrEqual('end_date'),
-            TextInput::make('visa_fee')->label('Visa fee per applicant')->numeric()->minValue(0)->required()->prefix('BHD'),
+            Select::make('currency')->options(['USD' => 'USD', 'BHD' => 'BHD'])->default('USD')->required()->selectablePlaceholder(false),
+            TextInput::make('visa_fee')->label('Administrative Processing Fee per applicant')->numeric()->minValue(0)->required(),
             TextInput::make('vat_rate')->label('VAT rate')->numeric()->minValue(0)->maxValue(100)->required()->default(0)->suffix('%'),
             Toggle::make('is_open')->label('Open for applications')->default(true),
         ]);
@@ -57,7 +60,8 @@ class EventResource extends Resource
                 TextColumn::make('start_date')->date()->sortable(),
                 TextColumn::make('end_date')->date(),
                 TextColumn::make('application_deadline')->date(),
-                TextColumn::make('visa_fee')->numeric(3)->prefix('BHD '),
+                TextColumn::make('visa_fee')->label('Administrative Processing Fee')
+                    ->formatStateUsing(fn (Event $record) => Money::format($record->currency, $record->visa_fee)),
                 TextColumn::make('applicants_count')->counts('applicants')->label('Applicants'),
                 IconColumn::make('is_open')->boolean()->label('Open'),
             ])

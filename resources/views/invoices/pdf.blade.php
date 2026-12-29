@@ -69,9 +69,9 @@
         <tbody>
         @foreach ($p->applicants as $a)
             <tr>
-                <td>Visa fee — {{ $a->full_name }}</td>
+                <td>Administrative Processing Fee — {{ $a->full_name }}</td>
                 <td class="muted">{{ $a->passport_number }}</td>
-                <td class="right">{{ number_format((float) $invoice->subtotal / max($p->applicants->count(), 1), 3) }}</td>
+                <td class="right">{{ number_format((float) $invoice->subtotal / max($p->applicants->count(), 1), \App\Support\Money::decimals($p->currency)) }}</td>
             </tr>
         @endforeach
         </tbody>
@@ -79,13 +79,13 @@
 
     <table style="margin-top: 18px;"><tr><td></td><td style="width: 260px;">
     <table>
-        <tr><td class="muted" style="padding: 4px 0;">Subtotal</td><td class="right">{{ number_format((float) $invoice->subtotal, 3) }}</td></tr>
+        <tr><td class="muted" style="padding: 4px 0;">Subtotal</td><td class="right">{{ number_format((float) $invoice->subtotal, \App\Support\Money::decimals($p->currency)) }}</td></tr>
         @if ((float) $invoice->vat_amount > 0)
-            <tr><td class="muted" style="padding: 4px 0;">VAT ({{ $p->event->vat_rate }}%)</td><td class="right">{{ number_format((float) $invoice->vat_amount, 3) }}</td></tr>
+            <tr><td class="muted" style="padding: 4px 0;">VAT ({{ $p->event->vat_rate }}%)</td><td class="right">{{ number_format((float) $invoice->vat_amount, \App\Support\Money::decimals($p->currency)) }}</td></tr>
         @endif
         <tr>
             <td style="border-top: 1.5px solid #111827; padding-top: 8px; font-size: 13px; font-weight: bold;">Total</td>
-            <td class="right" style="border-top: 1.5px solid #111827; padding-top: 8px; font-size: 13px; font-weight: bold;">{{ $p->currency }} {{ number_format((float) $invoice->total, 3) }}</td>
+            <td class="right" style="border-top: 1.5px solid #111827; padding-top: 8px; font-size: 13px; font-weight: bold;">{{ \App\Support\Money::format($p->currency, $invoice->total) }}</td>
         </tr>
     </table>
     </td></tr></table>

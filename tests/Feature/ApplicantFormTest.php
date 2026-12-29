@@ -101,6 +101,7 @@ it('resubmits a corrected application', function () {
         ->test(ApplicantForm::class, ['applicant' => $applicant])
         ->set('photo', UploadedFile::fake()->image('new.jpg'))
         ->set('confirmed', true)
+        ->set('termsAccepted', true)
         ->call('save')
         ->assertHasNoErrors();
 
@@ -123,6 +124,7 @@ it('replaces the photo on edit, deleting the old file', function () {
         ->test(ApplicantForm::class, ['applicant' => $applicant])
         ->set('photo', UploadedFile::fake()->image('new.jpg'))
         ->set('confirmed', true)
+        ->set('termsAccepted', true)
         ->call('save')
         ->assertHasNoErrors();
 
@@ -259,4 +261,18 @@ it('copies mobile into WhatsApp when "same as mobile" is ticked', function () {
         ->call('save')->assertHasNoErrors();
 
     expect(Applicant::sole()->whatsapp)->toBe('+97336001234');
+});
+
+it('shows the terms and the document deletion notice, and requires accepting the terms', function () {
+    $event = Event::factory()->create();
+
+    guestForm($event)
+        ->assertSeeInOrder(['Terms and Conditions', 'Bahrain Championship 2027', 'USD 65.00', 'I have read and agree to the Terms and Conditions'])
+        ->assertSee('Your passport and other documents will be deleted within 30 days after the event ends.')
+        ->set('termsAccepted', false)
+        ->call('save')
+        ->assertHasErrors('termsAccepted')
+        ->assertSee('Please accept the Terms and Conditions.');
+
+    expect(Applicant::count())->toBe(0);
 });

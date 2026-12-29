@@ -201,14 +201,27 @@
                 @error('confirmed') <p id="confirmed-error" class="mt-1 {{ $err }}">{{ $message }}</p> @enderror
             </div>
 
+            {{-- wire:ignore.self: keep it open when the form re-renders. --}}
+            <x-terms wire:ignore.self />
+
+            <div>
+                <label class="flex cursor-pointer items-start gap-3 rounded-[14px] border border-gray-200 bg-white px-4 py-3.5 text-sm leading-normal text-gray-700">
+                    <input type="checkbox" wire:model="termsAccepted" @error('termsAccepted') aria-invalid="true" aria-describedby="terms-error" @enderror class="mt-px size-[22px] flex-none accent-[#C8102E]">
+                    <span>I have read and agree to the Terms and Conditions.</span>
+                </label>
+                @error('termsAccepted') <p id="terms-error" class="mt-1 {{ $err }}">{{ $message }}</p> @enderror
+            </div>
+
+            <p class="text-[13px] leading-normal text-gray-600">Your passport and other documents will be deleted within 30 days after the event ends.</p>
+
             @error('guest') <p class="{{ $err }}" role="alert">{{ $message }}</p> @enderror
             <button type="submit" wire:loading.attr="disabled" class="h-[52px] rounded-xl bg-[#C8102E] text-base font-bold text-white hover:bg-[#B0102A] disabled:opacity-60">
                 {{ $correcting ? 'Resubmit application' : ($guest ? 'Continue to payment' : 'Save applicant') }}
             </button>
             @if ($guest)
-                <p class="text-center text-[13px] leading-normal text-gray-600">You'll pay the visa fee of {{ $event->currency }} {{ number_format($event->visa_fee, 3) }} on the next page. The receipt and invoice are emailed to you.</p>
+                <p class="text-center text-[13px] leading-normal text-gray-600">You'll pay the Administrative Processing Fee of {{ \App\Support\Money::format($event->currency, $event->visa_fee) }} (Non-refundable) on the next page. The receipt and invoice are emailed to you.</p>
             @elseif (! $correcting)
-                <p class="text-center text-[13px] leading-normal text-gray-600">Saved applicants stay in draft until you pay the visa fee from your dashboard.</p>
+                <p class="text-center text-[13px] leading-normal text-gray-600">Saved applicants stay in draft until you pay the Administrative Processing Fee from your dashboard.</p>
             @endif
         </form>
         @endif

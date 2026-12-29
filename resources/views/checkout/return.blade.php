@@ -31,7 +31,7 @@
                 <dl class="rounded-2xl border border-gray-200 bg-white px-4 py-1 text-sm">
                     <div class="{{ $row }}"><dt class="text-gray-600">Event</dt><dd class="font-semibold">{{ $payment->event->name }}</dd></div>
                     <div class="{{ $row }}"><dt class="text-gray-600">Applicants</dt><dd class="font-semibold">{{ $count }}</dd></div>
-                    <div class="{{ $row }}"><dt class="text-gray-600">Amount paid</dt><dd class="font-bold">{{ $payment->currency }} {{ number_format($payment->amount, 3) }}</dd></div>
+                    <div class="{{ $row }}"><dt class="text-gray-600">Amount paid</dt><dd class="font-bold">{{ \App\Support\Money::format($payment->currency, $payment->amount) }}</dd></div>
                     @if ($invoice)
                         <div class="{{ $row }}"><dt class="text-gray-600">Invoice</dt><dd class="font-semibold">{{ $invoice->number }}</dd></div>
                     @endif

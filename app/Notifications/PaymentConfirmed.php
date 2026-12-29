@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Invoice;
+use App\Support\Money;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -26,7 +27,7 @@ class PaymentConfirmed extends Notification implements ShouldQueue
 
         return (new MailMessage)
             ->subject("Payment received — {$payment->event->name}")
-            ->line("We received your payment of {$payment->currency} ".number_format((float) $payment->amount, 3)
+            ->line("We received your payment of ".Money::format($payment->currency, $payment->amount)
                 ." for {$payment->applicants()->count()} visa application(s).")
             ->line('Our team will now process the applications. You will be emailed at each step.')
             ->line("Invoice {$this->invoice->number} is attached.")

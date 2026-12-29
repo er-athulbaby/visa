@@ -40,8 +40,8 @@
                     </div>
                     <dl class="grid grid-cols-2 gap-2">
                         <div class="rounded-[10px] bg-gray-50 px-3 py-2.5">
-                            <dt class="text-xs text-gray-600">Visa fee</dt>
-                            <dd class="mt-0.5 text-[15px] font-bold">{{ $event->currency }} {{ number_format($event->visa_fee, 3) }} <span class="text-xs font-normal text-gray-600">/ person</span></dd>
+                            <dt class="text-xs text-gray-600">Administrative Processing Fee</dt>
+                            <dd class="mt-0.5 text-[15px] font-bold">{{ \App\Support\Money::format($event->currency, $event->visa_fee) }} <span class="text-xs font-normal text-gray-600">/ person (Non-refundable)</span></dd>
                         </div>
                         <div class="rounded-[10px] bg-gray-50 px-3 py-2.5">
                             <dt class="text-xs text-gray-600">Apply by</dt>
@@ -65,7 +65,7 @@
                     @foreach ($payments as $p)
                         <li class="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-[15px] font-bold">{{ $p->currency }} {{ number_format($p->amount, 3) }}</span>
+                                <span class="text-[15px] font-bold">{{ \App\Support\Money::format($p->currency, $p->amount) }}</span>
                                 <span class="{{ $pill }} {{ $payBadge[$p->status->value] }}">{{ $p->status->label() }}</span>
                             </div>
                             <span class="text-[13px] text-gray-600">{{ $p->event->name }} · {{ $p->created_at->format('d M Y') }} · {{ $p->applicants_count }} {{ Str::plural('applicant', $p->applicants_count) }}</span>

@@ -5,13 +5,12 @@ namespace App\Services;
 use Illuminate\Support\Facades\URL;
 use App\Models\Payment;
 use App\Models\User;
+use App\Support\Money;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 
 class TapClient
 {
-    private const THREE_DECIMAL_CURRENCIES = ['BHD', 'KWD', 'OMR', 'JOD'];
-
     public function createCharge(Payment $payment, User $payer): array
     {
         return $this->http()->post('/charges', [
@@ -19,7 +18,7 @@ class TapClient
             'currency' => $payment->currency,
             'customer_initiated' => true,
             'threeDSecure' => true,
-            'description' => "Visa fee - {$payment->event->name}",
+            'description' => "Administrative Processing Fee - {$payment->event->name}",
             'reference' => ['transaction' => "pay_{$payment->id}", 'order' => (string) $payment->id],
             'customer' => ['first_name' => $payer->name, 'email' => $payer->email],
             'source' => ['id' => 'src_all'],
@@ -36,7 +35,7 @@ class TapClient
 
     public function signature(array $payload): string
     {
-        $decimals = in_array($payload['currency'] ?? '', self::THREE_DECIMAL_CURRENCIES, true) ? 3 : 2;
+        $decimals = Money::decimals($payload['currency'] ?? '');
 
         $string = 'x_id'.($payload['id'] ?? '')
             .'x_amount'.number_format((float) ($payload['amount'] ?? 0), $decimals, '.', '')
