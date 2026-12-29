@@ -109,8 +109,7 @@
                     </div>
                     <div class="flex flex-col gap-1.5">
                         <label class="{{ $label }}" for="passport_issue_date">Date of issue</label>
-                        <input id="passport_issue_date" type="date" wire:model="form.passport_issue_date" class="{{ $input }} border-2 !border-[#C8102E]">
-                        <span class="text-xs text-gray-600">Not on the MRZ — please type it</span>
+                        <input id="passport_issue_date" type="date" wire:model="form.passport_issue_date" class="{{ $input }}">
                         @error('form.passport_issue_date') <p class="{{ $err }}">{{ $message }}</p> @enderror
                     </div>
                     <div class="flex flex-col gap-1.5">

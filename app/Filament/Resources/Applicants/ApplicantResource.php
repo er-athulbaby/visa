@@ -9,6 +9,7 @@ use App\Filament\Resources\Applicants\Pages\ListApplicants;
 use App\Filament\Resources\Applicants\Pages\ViewApplicant;
 use App\Models\Applicant;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\ExportAction;
 use Filament\Actions\ViewAction;
@@ -17,11 +18,11 @@ use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -45,14 +46,14 @@ class ApplicantResource extends Resource
         if (! static::canViewAny()) {
             return null;
         }
-        $n = Applicant::where('status', ApplicantStatus::Submitted->value)->count();
+        $n = Applicant::whereIn('status', [ApplicantStatus::Submitted->value, ApplicantStatus::InReview->value])->count();
 
         return $n ? (string) $n : null;
     }
 
     public static function getNavigationBadgeTooltip(): ?string
     {
-        return 'Submitted applications waiting for review';
+        return 'Applications not yet processed';
     }
 
     public static function getEloquentQuery(): Builder
@@ -62,7 +63,7 @@ class ApplicantResource extends Resource
             ->where(fn (Builder $q) => $q
                 ->whereNotIn('status', [ApplicantStatus::Draft->value, ApplicantStatus::PendingPayment->value])
                 ->orWhereHas('user', fn (Builder $u) => $u->whereNull('password')->where('role', Role::Applicant->value)))
-            ->with(['event', 'assignedProcessor', 'user']);
+            ->with(['event', 'user']);
     }
 
     public static function table(Table $table): Table
@@ -78,15 +79,13 @@ class ApplicantResource extends Resource
                 TextColumn::make('passport_number')->searchable()->copyable(),
                 TextColumn::make('event.name')->label('Event'),
                 TextColumn::make('status')->badge(),
-                TextColumn::make('assignedProcessor.name')->label('Claimed by')->placeholder('—'),
-                TextColumn::make('submitted_at')->label('Waiting')->since()->sortable(),
+                TextColumn::make('submitted_at')->label('Submitted')->since()->sortable(),
             ])
-            ->defaultSort('submitted_at')
+            ->defaultSort('submitted_at', 'desc')
             ->filters([
-                SelectFilter::make('status')->options(ApplicantStatus::class)->default(ApplicantStatus::Submitted->value),
+                SelectFilter::make('status')->options(ApplicantStatus::class),
                 SelectFilter::make('event')->relationship('event', 'name'),
                 SelectFilter::make('nationality')->options(fn () => Applicant::query()->distinct()->orderBy('nationality')->pluck('nationality', 'nationality')->all()),
-                Filter::make('mine')->label('Claimed by me')->query(fn (Builder $q) => $q->where('assigned_processor_id', auth()->id())),
             ])
             ->headerActions([
                 ExportAction::make()->exporter(ApplicantExporter::class)
@@ -120,9 +119,10 @@ class ApplicantResource extends Resource
 
             foreach ($records as $a) {
                 $folder = Str::slug($a->full_name).'-'.Str::slug($a->passport_number);
-                foreach (['passport' => $a->passport_scan_path, 'photo' => $a->photo_path] as $kind => $path) {
+                foreach (['passport', 'photo'] as $kind) {
+                    $path = $a->documentPath($kind);
                     if ($path && $disk->exists($path)) {
-                        $zip->addFromString("{$folder}/{$kind}.".pathinfo($path, PATHINFO_EXTENSION), $disk->get($path));
+                        $zip->addFromString("{$folder}/".$a->documentName($kind), $disk->get($path));
                     }
                 }
             }
@@ -146,9 +146,19 @@ class ApplicantResource extends Resource
         }
     }
 
+    private static function downloadAction(string $kind): Action
+    {
+        return Action::make('download'.ucfirst($kind))
+            ->label("Download {$kind}")->button()->color('gray')->icon(Heroicon::OutlinedArrowDownTray)
+            ->url(fn (Applicant $record) => route('applicant.file', [$record, $kind, 'download' => 1]))
+            ->visible(fn (Applicant $record) => filled($record->documentPath($kind)));
+    }
+
     public static function infolist(Schema $schema): Schema
     {
         $isPdf = fn (Applicant $r) => str_ends_with((string) $r->passport_scan_path, '.pdf');
+
+        $fit = ['style' => 'max-width: 100%; object-fit: contain; object-position: left'];
 
         return $schema->components([
             Section::make('Applicant')->columns(3)->schema([
@@ -170,19 +180,21 @@ class ApplicantResource extends Resource
                 TextEntry::make('gov_reference_no')->label('Gov. reference')->placeholder('—'),
                 TextEntry::make('correction_note')->placeholder('—'),
             ]),
-            Section::make('Documents')->columns(2)->schema([
+            // Stacked, and never wider than the card.
+            Section::make('Documents')->schema([
                 ImageEntry::make('passport_preview')->label('Passport scan')
                     ->state(fn (Applicant $r) => $r->passport_scan_path ? route('applicant.file', [$r, 'passport']) : null)
-                    ->imageHeight(320)->visible(fn (Applicant $r) => ! $isPdf($r)),
+                    ->imageHeight(320)->extraImgAttributes($fit)->visible(fn (Applicant $r) => ! $isPdf($r))
+                    ->belowContent(static::downloadAction('passport')),
                 TextEntry::make('passport_pdf')->label('Passport scan')->state('Open PDF')
                     ->url(fn (Applicant $r) => route('applicant.file', [$r, 'passport']))->openUrlInNewTab()
-                    ->visible($isPdf),
+                    ->visible($isPdf)
+                    ->belowContent(static::downloadAction('passport')),
                 ImageEntry::make('photo_preview')->label('Photo')
                     ->state(fn (Applicant $r) => $r->photo_path ? route('applicant.file', [$r, 'photo']) : null)
-                    ->imageHeight(320),
-                TextEntry::make('visa')->label('Issued visa')->state('Download visa PDF')
-                    ->url(fn (Applicant $r) => route('applicant.file', [$r, 'visa']))->openUrlInNewTab()
-                    ->visible(fn (Applicant $r) => filled($r->visa_pdf_path)),
+                    ->imageHeight(320)->extraImgAttributes($fit)
+                    ->belowContent(static::downloadAction('photo')),
+                Actions::make([static::downloadAction('visa')->color('primary')])->label('Issued visa'),
             ]),
             Section::make('History')->schema([
                 RepeatableEntry::make('statusLogs')->hiddenLabel()->columns(4)->schema([

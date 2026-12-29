@@ -15,7 +15,7 @@
         {{-- Desktop sidebar --}}
         <aside class="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col gap-7 border-r border-gray-200 bg-white p-4 lg:flex">
             <div class="flex flex-col items-start gap-3 px-2">
-                <img src="{{ asset('images/boc-logo.png') }}" alt="Bahrain Olympic Committee" class="h-[72px] w-auto">
+                <img src="{{ asset('images/boc-logo.png') }}" alt="Bahrain Olympic Committee" class="h-24 w-auto">
                 <div class="flex flex-col">
                     <span class="font-heading text-[15px] font-extrabold">Bahrain Olympic Committee</span>
                     <span class="text-[13px] text-gray-600">Event Visa Portal</span>
@@ -50,7 +50,7 @@
         {{-- Mobile top bar --}}
         <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-2 lg:hidden">
             <a href="{{ route('dashboard') }}" wire:navigate class="flex items-center gap-2.5">
-                <img src="{{ asset('images/boc-logo.png') }}" alt="Bahrain Olympic Committee" class="h-9 w-auto">
+                <img src="{{ asset('images/boc-logo.png') }}" alt="Bahrain Olympic Committee" class="h-[52px] w-auto">
                 <span class="font-heading text-[15px] font-extrabold">Visa Portal</span>
             </a>
             <details class="relative ml-auto" x-data x-on:keydown.escape="$el.open = false" x-on:click.outside="$el.open = false">

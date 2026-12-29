@@ -9,7 +9,7 @@
         <header class="border-b border-gray-200 bg-white">
             <div class="mx-auto flex max-w-[1160px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
                 <a href="{{ route('guest.events') }}" class="flex items-center gap-3">
-                    <img src="{{ asset('images/boc-logo.png') }}" alt="Bahrain Olympic Committee" class="h-11 w-auto">
+                    <img src="{{ asset('images/boc-logo.png') }}" alt="Bahrain Olympic Committee" class="h-[72px] w-auto">
                     <span class="flex flex-col">
                         <span class="font-heading text-[15px] font-extrabold">Bahrain Olympic Committee</span>
                         <span class="text-[13px] text-gray-600">Event Visa Portal</span>

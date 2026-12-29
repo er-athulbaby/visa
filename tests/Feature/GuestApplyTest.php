@@ -126,7 +126,8 @@ it('shows the redesigned events page: checklist, event details, countdown and ac
         ->assertSee('31 days')
         ->assertSee('Create an account')
         ->assertSee(route('login'))
-        ->assertSee('Passport data is stored securely in the EU (Ireland)');
+        ->assertSee('Documents are stored securely and deleted 30 days after the event ends.')
+        ->assertDontSee('Ireland');
 });
 
 it('says when an event closes today or tomorrow', function () {

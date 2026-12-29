@@ -19,7 +19,7 @@ enum ApplicantStatus: string implements \Filament\Support\Contracts\HasColor, \F
         return match ($this) {
             self::Draft => [self::PendingPayment],
             self::PendingPayment => [self::Draft, self::Submitted],
-            self::Submitted => [self::InReview],
+            self::Submitted => [self::InReview, self::NeedsCorrection, self::Applied, self::Rejected],
             self::InReview => [self::NeedsCorrection, self::Applied, self::Rejected],
             self::NeedsCorrection => [self::Submitted],
             self::Applied => [self::VisaIssued, self::Rejected],

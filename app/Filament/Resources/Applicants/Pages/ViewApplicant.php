@@ -147,38 +147,39 @@ class ViewApplicant extends ViewRecord
 
     protected function getHeaderActions(): array
     {
+        $reference = fn () => TextInput::make('gov_reference_no')->label('Government reference number (optional)')->maxLength(100);
+
         return [
             $this->correctAction(),
 
-            Action::make('claim')
-                ->label('Claim')
-                ->visible(fn () => $this->is(ApplicantStatus::Submitted))
-                ->action(fn () => $this->applyTransition(ApplicantStatus::InReview,
-                    attributes: ['assigned_processor_id' => auth()->id()])),
-
             Action::make('requestCorrection')
                 ->label('Request correction')->color('warning')
-                ->visible(fn () => $this->is(ApplicantStatus::InReview))
+                ->visible(fn () => $this->is(ApplicantStatus::Submitted, ApplicantStatus::InReview))
                 ->schema([Textarea::make('note')->label('What must the applicant fix?')->required()->maxLength(1000)])
                 ->action(fn (array $data) => $this->applyTransition(ApplicantStatus::NeedsCorrection,
                     $data['note'], ['correction_note' => $data['note']])),
 
-            Action::make('markApplied')
-                ->label('Mark applied')
-                ->visible(fn () => $this->is(ApplicantStatus::InReview))
-                ->schema([TextInput::make('gov_reference_no')->label('Government reference number')->required()->maxLength(100)])
+            Action::make('issueVisa')
+                ->label('Issue visa')
+                // InReview: applications claimed before claiming was removed, or set by an admin override.
+                ->visible(fn () => $this->is(ApplicantStatus::Submitted, ApplicantStatus::InReview))
+                ->modalDescription('The applicant is emailed that the application was submitted to the Bahrain eVisa system.')
+                ->fillForm(fn () => ['gov_reference_no' => $this->record->gov_reference_no])
+                ->schema([$reference()])
                 ->action(fn (array $data) => $this->applyTransition(ApplicantStatus::Applied,
                     attributes: ['gov_reference_no' => $data['gov_reference_no']])),
 
-            Action::make('issueVisa')
-                ->label('Issue visa')->color('success')
+            Action::make('uploadVisa')
+                ->label('Upload visa')->color('success')
                 ->visible(fn () => $this->is(ApplicantStatus::Applied))
-                ->schema([FileUpload::make('visa_pdf')->label('Visa PDF')->required()
+                ->fillForm(fn () => ['gov_reference_no' => $this->record->gov_reference_no])
+                ->schema([$reference(), FileUpload::make('visa_pdf')->label('Visa PDF')->required()
                     ->disk(config('visa.disk'))->directory('visas')->visibility('private')
                     ->acceptedFileTypes(['application/pdf'])->maxSize(5120)])
                 ->action(function (array $data) {
                     try {
-                        $this->applyTransition(ApplicantStatus::VisaIssued, attributes: ['visa_pdf_path' => $data['visa_pdf']]);
+                        $this->applyTransition(ApplicantStatus::VisaIssued, attributes: [
+                            'visa_pdf_path' => $data['visa_pdf'], 'gov_reference_no' => $data['gov_reference_no']]);
                     } catch (Halt $e) {
                         Storage::disk(config('visa.disk'))->delete($data['visa_pdf']);
 
@@ -188,7 +189,7 @@ class ViewApplicant extends ViewRecord
 
             Action::make('reject')
                 ->color('danger')->requiresConfirmation()
-                ->visible(fn () => $this->is(ApplicantStatus::InReview, ApplicantStatus::Applied))
+                ->visible(fn () => $this->is(ApplicantStatus::Submitted, ApplicantStatus::InReview, ApplicantStatus::Applied))
                 ->schema([Textarea::make('reason')->required()->maxLength(1000)])
                 ->action(fn (array $data) => $this->applyTransition(ApplicantStatus::Rejected,
                     $data['reason'], ['rejection_reason' => $data['reason']])),

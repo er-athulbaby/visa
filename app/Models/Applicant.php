@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 
 class Applicant extends Model
 {
@@ -43,11 +44,6 @@ class Applicant extends Model
         return $this->belongsTo(Event::class);
     }
 
-    public function assignedProcessor(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'assigned_processor_id');
-    }
-
     public function payments(): BelongsToMany
     {
         return $this->belongsToMany(Payment::class);
@@ -56,6 +52,24 @@ class Applicant extends Model
     public function statusLogs(): HasMany
     {
         return $this->hasMany(StatusLog::class)->latest('id');
+    }
+
+    /** Storage path of a document: passport, photo or visa. */
+    public function documentPath(string $kind): ?string
+    {
+        return match ($kind) {
+            'passport' => $this->passport_scan_path,
+            'photo' => $this->photo_path,
+            'visa' => $this->visa_pdf_path,
+        };
+    }
+
+    /** Download name, e.g. "Sara Ahmed - Passport.jpg", without characters file systems reject. */
+    public function documentName(string $kind): string
+    {
+        $name = Str::squish(preg_replace('/[\/\\\\:*?"<>|%[:cntrl:]]+/u', ' ', $this->full_name));
+
+        return "{$name} - ".ucfirst($kind).'.'.pathinfo((string) $this->documentPath($kind), PATHINFO_EXTENSION);
     }
 
     private const NOTIFY_ON = [

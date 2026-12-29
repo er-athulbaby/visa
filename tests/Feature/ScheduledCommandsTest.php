@@ -46,11 +46,11 @@ it('leaves recent pending checkouts alone', function () {
     expect($payment->fresh()->status)->toBe(PaymentStatus::Initiated);
 });
 
-it('purges passport scans and photos after the retention period', function () {
+it('purges passport scans, photos and visas after the retention period', function () {
     Storage::fake(config('visa.disk'));
     $disk = Storage::disk(config('visa.disk'));
-    $old = Applicant::factory()->for(Event::factory()->state(['end_date' => today()->subDays(91)]))->create(['visa_pdf_path' => 'applicants/visa.pdf']);
-    $recent = Applicant::factory()->for(Event::factory()->state(['end_date' => today()->subDays(10)]))->create(['passport_scan_path' => 'applicants/keep.jpg']);
+    $old = Applicant::factory()->for(Event::factory()->state(['end_date' => today()->subDays(31)]))->create(['visa_pdf_path' => 'applicants/visa.pdf']);
+    $recent = Applicant::factory()->for(Event::factory()->state(['end_date' => today()->subDays(30)]))->create(['passport_scan_path' => 'applicants/keep.jpg']);
     $disk->put($old->passport_scan_path, 'x');
     $disk->put($old->photo_path, 'x');
     $disk->put('applicants/visa.pdf', 'x');
@@ -60,11 +60,11 @@ it('purges passport scans and photos after the retention period', function () {
 
     $disk->assertMissing($old->passport_scan_path);
     $disk->assertMissing($old->photo_path);
-    $disk->assertExists('applicants/visa.pdf');
+    $disk->assertMissing('applicants/visa.pdf');
     $disk->assertExists('applicants/keep.jpg');
     expect($old->fresh()->passport_scan_path)->toBeNull()
         ->and($old->fresh()->photo_path)->toBeNull()
-        ->and($old->fresh()->visa_pdf_path)->toBe('applicants/visa.pdf')
+        ->and($old->fresh()->visa_pdf_path)->toBeNull()
         ->and($recent->fresh()->passport_scan_path)->toBe('applicants/keep.jpg');
 });
 
