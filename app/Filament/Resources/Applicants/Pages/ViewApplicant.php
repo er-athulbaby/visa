@@ -17,6 +17,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Exceptions\Halt;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\DB;
@@ -76,8 +77,8 @@ class ViewApplicant extends ViewRecord
                         ->where('event_id', $this->record->event_id)->ignore($this->record->id))
                     ->validationMessages(['unique' => 'This passport is already registered for this event.']),
                 Select::make('issuing_country')->options($countries)->searchable()->required(),
-                DatePicker::make('passport_issue_date')->required()->beforeOrEqual('today'),
-                DatePicker::make('passport_expiry_date')->required()->after('passport_issue_date')
+                DatePicker::make('passport_issue_date')->beforeOrEqual('today'),
+                DatePicker::make('passport_expiry_date')->required()->after(fn (Get $get) => $get('passport_issue_date') ? 'passport_issue_date' : null)
                     ->afterOrEqual(fn () => $this->record->event->minimumPassportExpiry()->toDateString())
                     ->validationMessages(['after_or_equal' => 'The passport must be valid for at least 6 months after the event ends.']),
                 FileUpload::make('passport_scan')->label('Replace passport scan')->storeFiles(false)

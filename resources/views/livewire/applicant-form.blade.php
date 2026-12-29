@@ -49,12 +49,13 @@
             </form>
         @else
         <form wire:submit="save" class="flex flex-col gap-5">
+            <p class="text-sm text-gray-600">Fields marked <span class="font-semibold text-red-600">*</span> are mandatory.</p>
             <section class="{{ $card }}">
                 <div class="flex items-center gap-2.5">
                     <span class="{{ $badge }}">1</span>
                     <h2 class="text-base font-bold">Passport bio page</h2>
                 </div>
-                <x-file-upload id="passportScan" wire:model="passportScan" accept=".jpg,.jpeg,.png,.pdf" :file="$passportScan" label="Passport bio page (JPG, PNG or PDF, max 5 MB)" hint="Tap to choose a photo or scan of the passport page with your picture" />
+                <x-file-upload id="passportScan" :required="! $applicant" wire:model="passportScan" accept=".jpg,.jpeg,.png,.pdf" :file="$passportScan" label="Passport bio page (JPG, PNG or PDF, max 5 MB)" hint="Tap to choose a photo or scan of the passport page with your picture" />
                 @if ($passportScan)
                     <button type="button" wire:click="readPassport" wire:loading.attr="disabled" wire:target="readPassport" class="flex h-12 items-center justify-center gap-2 rounded-xl border-[1.5px] border-[#C8102E] bg-white text-[15px] font-bold text-[#9F1239]">
                         Read details from passport
@@ -79,16 +80,16 @@
                 </div>
 
                 <div class="flex flex-col gap-1.5">
-                    <label class="{{ $label }}" for="full_name">Full name <span class="font-medium text-gray-600">(as in passport)</span></label>
-                    <input id="full_name" type="text" wire:model="form.full_name" class="{{ $input }}">
+                    <label class="{{ $label }}" for="full_name">Full name <span class="font-medium text-gray-600">(as in passport)</span> <x-required /></label>
+                    <input id="full_name" aria-required="true" type="text" wire:model="form.full_name" class="{{ $input }}">
                     @error('form.full_name') <p class="{{ $err }}">{{ $message }}</p> @enderror
                 </div>
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     @foreach (['nationality' => 'Nationality', 'issuing_country' => 'Country of issue'] as $field => $text)
                         <div class="flex flex-col gap-1.5">
-                            <label class="{{ $label }}" for="{{ $field }}">{{ $text }}</label>
-                            <select id="{{ $field }}" wire:model="form.{{ $field }}" class="{{ $input }}">
+                            <label class="{{ $label }}" for="{{ $field }}">{{ $text }} <x-required /></label>
+                            <select id="{{ $field }}" aria-required="true" wire:model="form.{{ $field }}" class="{{ $input }}">
                                 <option value="">Select…</option>
                                 @foreach ($countries as $c)
                                     <option value="{{ $c['alpha3'] }}">{{ $c['name'] }}</option>
@@ -98,23 +99,23 @@
                         </div>
                     @endforeach
                     <div class="flex flex-col gap-1.5">
-                        <label class="{{ $label }}" for="date_of_birth">Date of birth</label>
-                        <input id="date_of_birth" type="date" wire:model="form.date_of_birth" class="{{ $input }}">
+                        <label class="{{ $label }}" for="date_of_birth">Date of birth <x-required /></label>
+                        <input id="date_of_birth" aria-required="true" type="date" wire:model="form.date_of_birth" class="{{ $input }}">
                         @error('form.date_of_birth') <p class="{{ $err }}">{{ $message }}</p> @enderror
                     </div>
                     <div class="flex flex-col gap-1.5">
-                        <label class="{{ $label }}" for="passport_number">Passport number</label>
-                        <input id="passport_number" type="text" wire:model="form.passport_number" class="{{ $input }}">
+                        <label class="{{ $label }}" for="passport_number">Passport number <x-required /></label>
+                        <input id="passport_number" aria-required="true" type="text" wire:model="form.passport_number" class="{{ $input }}">
                         @error('form.passport_number') <p class="{{ $err }}">{{ $message }}</p> @enderror
                     </div>
                     <div class="flex flex-col gap-1.5">
-                        <label class="{{ $label }}" for="passport_issue_date">Date of issue</label>
+                        <label class="{{ $label }}" for="passport_issue_date">Date of issue <span class="font-medium text-gray-600">(optional)</span></label>
                         <input id="passport_issue_date" type="date" wire:model="form.passport_issue_date" class="{{ $input }}">
                         @error('form.passport_issue_date') <p class="{{ $err }}">{{ $message }}</p> @enderror
                     </div>
                     <div class="flex flex-col gap-1.5">
-                        <label class="{{ $label }}" for="passport_expiry_date">Date of expiry</label>
-                        <input id="passport_expiry_date" type="date" wire:model="form.passport_expiry_date" class="{{ $input }}">
+                        <label class="{{ $label }}" for="passport_expiry_date">Date of expiry <x-required /></label>
+                        <input id="passport_expiry_date" aria-required="true" type="date" wire:model="form.passport_expiry_date" class="{{ $input }}">
                         <span class="text-xs text-gray-600">Valid 6+ months after the event</span>
                         @error('form.passport_expiry_date') <p class="{{ $err }}">{{ $message }}</p> @enderror
                     </div>
@@ -128,8 +129,8 @@
                 </div>
 
                 <div class="flex flex-col gap-1.5">
-                    <label class="{{ $label }}" for="email">Email</label>
-                    <input id="email" type="email" wire:model="form.email" placeholder="applicant@example.com" class="{{ $input }}">
+                    <label class="{{ $label }}" for="email">Email <x-required /></label>
+                    <input id="email" aria-required="true" type="email" wire:model="form.email" placeholder="applicant@example.com" class="{{ $input }}">
                     @error('form.email')
                         <p class="{{ $err }}">{{ $message }}
                             @if ($guest && str_contains($message, 'sign in')) <a href="{{ route('login') }}" class="font-semibold underline">Sign in</a> @endif
@@ -139,8 +140,8 @@
 
                 @if ($guest)
                     <div class="flex flex-col gap-1.5">
-                        <label class="{{ $label }}" for="emailConfirmation">Confirm email</label>
-                        <input id="emailConfirmation" type="email" wire:model="emailConfirmation" autocomplete="off" placeholder="Type the email again" class="{{ $input }}">
+                        <label class="{{ $label }}" for="emailConfirmation">Confirm email <x-required /></label>
+                        <input id="emailConfirmation" aria-required="true" type="email" wire:model="emailConfirmation" autocomplete="off" placeholder="Type the email again" class="{{ $input }}">
                         @error('emailConfirmation') <p class="{{ $err }}">{{ $message }}</p> @enderror
                     </div>
                 @endif
@@ -148,17 +149,17 @@
                 @foreach (['mobile' => 'Mobile', 'whatsapp' => 'WhatsApp'] as $key => $text)
                     @continue($key === 'whatsapp' && $sameAsMobile)
                     <fieldset class="flex flex-col gap-1.5">
-                        <legend class="mb-1.5 {{ $label }}">{{ $text }}</legend>
+                        <legend class="mb-1.5 {{ $label }}">{{ $text }} <x-required /></legend>
                         <div class="flex gap-2">
                             <label for="{{ $key }}Region" class="sr-only">{{ $text }} country code</label>
-                            <select id="{{ $key }}Region" wire:model="{{ $key }}Region" class="{{ $input }} !w-[118px] flex-none !px-2">
+                            <select id="{{ $key }}Region" aria-required="true" wire:model="{{ $key }}Region" class="{{ $input }} !w-[118px] flex-none !px-2">
                                 <option value="">Select</option>
                                 @foreach ($phoneCodes as $code)
                                     <option value="{{ $code['region'] }}">{{ $code['label'] }}</option>
                                 @endforeach
                             </select>
                             <label for="{{ $key }}Number" class="sr-only">{{ $text }} number</label>
-                            <input id="{{ $key }}Number" type="tel" inputmode="tel" wire:model="{{ $key }}Number" @error("{$key}Number") aria-invalid="true" aria-describedby="{{ $key }}Number-error" @enderror class="{{ $input }} flex-1">
+                            <input id="{{ $key }}Number" aria-required="true" type="tel" inputmode="tel" wire:model="{{ $key }}Number" @error("{$key}Number") aria-invalid="true" aria-describedby="{{ $key }}Number-error" @enderror class="{{ $input }} flex-1">
                         </div>
                         @error("{$key}Number") <p id="{{ $key }}Number-error" class="{{ $err }}">{{ $message }}</p> @enderror
                     </fieldset>
@@ -189,14 +190,14 @@
                         <li>JPG or PNG, max 5 MB</li>
                     </ul>
                 </div>
-                <x-file-upload id="photo" wire:model="photo" accept=".jpg,.jpeg,.png" :file="$photo" label="Personal photo (white background, JPG or PNG)" hint="Tap to choose a photo" />
+                <x-file-upload id="photo" :required="! $applicant" wire:model="photo" accept=".jpg,.jpeg,.png" :file="$photo" label="Personal photo (white background, JPG or PNG)" hint="Tap to choose a photo" />
                 @error('photo') <p class="{{ $err }}">{{ $message }}</p> @enderror
             </section>
 
             <div>
                 <label class="flex cursor-pointer items-start gap-3 rounded-[14px] border border-gray-200 bg-white px-4 py-3.5 text-sm leading-normal text-gray-700">
-                    <input type="checkbox" wire:model="confirmed" @error('confirmed') aria-invalid="true" aria-describedby="confirmed-error" @enderror class="mt-px size-[22px] flex-none accent-[#C8102E]">
-                    <span>I confirm the details above match the passport and are correct. I understand wrong details can delay or cancel the visa.</span>
+                    <input type="checkbox" wire:model="confirmed" aria-required="true" @error('confirmed') aria-invalid="true" aria-describedby="confirmed-error" @enderror class="mt-px size-[22px] flex-none accent-[#C8102E]">
+                    <span>I confirm the details above match the passport and are correct. I understand wrong details can delay or cancel the visa. <x-required /></span>
                 </label>
                 @error('confirmed') <p id="confirmed-error" class="mt-1 {{ $err }}">{{ $message }}</p> @enderror
             </div>
@@ -206,8 +207,8 @@
                 <x-terms />
                 <div>
                     <label class="flex items-start gap-3 rounded-[14px] border border-gray-200 bg-white px-4 py-3.5 text-sm leading-normal text-gray-700" :class="termsRead ? 'cursor-pointer' : 'cursor-not-allowed'">
-                        <input type="checkbox" wire:model="termsAccepted" x-bind:disabled="! termsRead" aria-describedby="terms-hint terms-error" @error('termsAccepted') aria-invalid="true" @enderror class="mt-px size-[22px] flex-none accent-[#C8102E] disabled:cursor-not-allowed disabled:opacity-50">
-                        <span>I have read and agree to the Terms and Conditions.
+                        <input type="checkbox" wire:model="termsAccepted" aria-required="true" x-bind:disabled="! termsRead" aria-describedby="terms-hint terms-error" @error('termsAccepted') aria-invalid="true" @enderror class="mt-px size-[22px] flex-none accent-[#C8102E] disabled:cursor-not-allowed disabled:opacity-50">
+                        <span>I have read and agree to the Terms and Conditions. <x-required />
                             <span id="terms-hint" x-show="! termsRead" class="block text-[13px] text-gray-600">Scroll to the end of the terms to tick this box.</span>
                         </span>
                     </label>

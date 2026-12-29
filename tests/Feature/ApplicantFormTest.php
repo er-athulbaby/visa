@@ -277,3 +277,43 @@ it('shows the terms and the document deletion notice, and requires accepting the
 
     expect(Applicant::count())->toBe(0);
 });
+
+it('saves without a date of issue, storing null rather than an empty string', function () {
+    Livewire::actingAs($this->user)
+        ->test(ApplicantForm::class, ['event' => $this->event])
+        ->set('form', ['passport_issue_date' => ''] + validForm())
+        ->set(validContact())
+        ->set('passportScan', UploadedFile::fake()->image('passport.jpg'))
+        ->set('photo', UploadedFile::fake()->image('photo.png'))
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(Applicant::sole()->getRawOriginal('passport_issue_date'))->toBeNull();
+});
+
+it('still checks a date of issue that was given', function () {
+    Livewire::actingAs($this->user)
+        ->test(ApplicantForm::class, ['event' => $this->event])
+        ->set('form', ['passport_issue_date' => today()->addDay()->toDateString()] + validForm())
+        ->call('save')
+        ->assertHasErrors('form.passport_issue_date');
+});
+
+it('marks every mandatory field with a star, and the date of issue as optional', function () {
+    $html = Livewire::test(ApplicantForm::class, ['event' => $this->event])->html(); // guest: has every field
+
+    foreach (['Passport bio page (JPG, PNG or PDF, max 5 MB)', 'Nationality', 'Country of issue', 'Date of birth', 'Passport number',
+        'Date of expiry', 'Email', 'Confirm email', 'Mobile', 'WhatsApp', 'Personal photo (white background, JPG or PNG)',
+        'wrong details can delay or cancel the visa.', 'agree to the Terms and Conditions.'] as $label) {
+        expect($html)->toMatch('/'.preg_quote($label, '/').'(?:\s|<!--.*?-->)*<span[^>]*>\*<\/span>/');
+    }
+    expect($html)->toMatch('/\(as in passport\)<\/span>\s*<span[^>]*>\*<\/span>/')
+        ->toMatch('/Date of issue\s*<span[^>]*>\(optional\)/');
+});
+
+it('does not mark the files as mandatory when editing, since the saved ones are kept', function () {
+    $applicant = Applicant::factory()->for($this->user)->for($this->event)->status(ApplicantStatus::Draft)->create();
+
+    $html = Livewire::actingAs($this->user)->test(ApplicantForm::class, ['applicant' => $applicant])->html();
+    expect($html)->not->toMatch('/JPG or PNG\)(?:\s|<!--.*?-->)*<span[^>]*>\*<\/span>/');
+});
