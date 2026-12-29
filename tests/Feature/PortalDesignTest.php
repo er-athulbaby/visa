@@ -55,7 +55,7 @@ it('shows the BOC logo and no starter-kit branding on the login page', function 
     $this->get(route('login'))
         ->assertOk()
         ->assertSee('images/boc-logo.png')
-        ->assertSee('Documents are stored securely and deleted 30 days after the event ends.')
+        ->assertSee('Documents are stored securely.')
         ->assertDontSee('Ireland')
         ->assertDontSee('Laravel');
 });

@@ -3,11 +3,10 @@
 use App\Enums\ApplicantStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Applicant;
-use App\Models\Event;
 use App\Models\Payment;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
 
 function pendingPayment(int $minutesAgo): Payment
 {
@@ -46,26 +45,10 @@ it('leaves recent pending checkouts alone', function () {
     expect($payment->fresh()->status)->toBe(PaymentStatus::Initiated);
 });
 
-it('purges passport scans, photos and visas after the retention period', function () {
-    Storage::fake(config('visa.disk'));
-    $disk = Storage::disk(config('visa.disk'));
-    $old = Applicant::factory()->for(Event::factory()->state(['end_date' => today()->subDays(31)]))->create(['visa_pdf_path' => 'applicants/visa.pdf']);
-    $recent = Applicant::factory()->for(Event::factory()->state(['end_date' => today()->subDays(30)]))->create(['passport_scan_path' => 'applicants/keep.jpg']);
-    $disk->put($old->passport_scan_path, 'x');
-    $disk->put($old->photo_path, 'x');
-    $disk->put('applicants/visa.pdf', 'x');
-    $disk->put('applicants/keep.jpg', 'x');
+it('never deletes applicant documents on a schedule', function () {
+    $commands = collect(app(Schedule::class)->events())->pluck('command')->implode(' ');
 
-    $this->artisan('files:purge')->assertSuccessful();
-
-    $disk->assertMissing($old->passport_scan_path);
-    $disk->assertMissing($old->photo_path);
-    $disk->assertMissing('applicants/visa.pdf');
-    $disk->assertExists('applicants/keep.jpg');
-    expect($old->fresh()->passport_scan_path)->toBeNull()
-        ->and($old->fresh()->photo_path)->toBeNull()
-        ->and($old->fresh()->visa_pdf_path)->toBeNull()
-        ->and($recent->fresh()->passport_scan_path)->toBe('applicants/keep.jpg');
+    expect($commands)->toContain('payments:reconcile')->not->toContain('files:purge');
 });
 
 it('keeps processing after one payment fails', function () {

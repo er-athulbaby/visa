@@ -37,7 +37,7 @@ It holds only the documents the app creates or receives. The app makes these fol
 | `invoices/` | invoice and credit-note PDFs |
 
 > Bucket names are global; if taken, add a suffix (e.g. `boc-visa-files-ie`) and use that name in `.env` → `AWS_BUCKET`.
-> **Don't add an S3 expiry rule.** The app deletes passports, photos and visas itself, 30 days after the event ends, and invoices are financial records to keep.
+> **Don't add an S3 expiry rule.** Documents are kept until someone deletes them; nothing is removed automatically.
 
 ### A3. IAM role for the server
 **IAM** → **Policies** → **Create policy** → JSON:
@@ -215,7 +215,7 @@ Without it, every visitor appears to come from the proxy's IP and the allowlist 
 ---
 
 ## Part C — Check it works
-1. `php artisan schedule:list` shows `payments:reconcile` and `files:purge`.
+1. `php artisan schedule:list` shows `payments:reconcile`.
 2. The next day: **EC2 → Snapshots** shows the first `boc-visa` snapshot.
 3. As an applicant:
    1. Register.
