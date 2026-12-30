@@ -21,6 +21,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Enums\IconPosition;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -154,6 +155,13 @@ class ApplicantResource extends Resource
             ->visible(fn (Applicant $record) => filled($record->documentPath($kind)));
     }
 
+    /** A detail staff can click to copy, e.g. into the government visa form. */
+    private static function copyEntry(string $name): TextEntry
+    {
+        return TextEntry::make($name)->copyable()->copyMessage('Copied')->tooltip('Click to copy')
+            ->icon(Heroicon::OutlinedClipboardDocument)->iconPosition(IconPosition::After);
+    }
+
     public static function infolist(Schema $schema): Schema
     {
         $isPdf = fn (Applicant $r) => str_ends_with((string) $r->passport_scan_path, '.pdf');
@@ -162,21 +170,21 @@ class ApplicantResource extends Resource
 
         return $schema->components([
             Section::make('Applicant')->columns(3)->schema([
-                TextEntry::make('full_name'),
-                TextEntry::make('email')->copyable(),
-                TextEntry::make('nationality'),
-                TextEntry::make('date_of_birth')->date(),
-                TextEntry::make('mobile')->url(fn (Applicant $r) => 'tel:'.$r->mobile),
+                static::copyEntry('full_name'),
+                static::copyEntry('email'),
+                static::copyEntry('nationality'),
+                static::copyEntry('date_of_birth')->date(),
+                static::copyEntry('mobile'),
                 TextEntry::make('whatsapp')->url(fn (Applicant $r) => 'https://wa.me/'.preg_replace('/\D/', '', $r->whatsapp))->openUrlInNewTab(),
                 TextEntry::make('event.name')->label('Event'),
                 TextEntry::make('user.name')->label('Submitted by'),
                 TextEntry::make('status')->badge(),
             ]),
             Section::make('Passport')->columns(3)->schema([
-                TextEntry::make('passport_number')->copyable(),
-                TextEntry::make('issuing_country')->label('Country of issue'),
-                TextEntry::make('passport_issue_date')->date()->placeholder('Not provided'),
-                TextEntry::make('passport_expiry_date')->date(),
+                static::copyEntry('passport_number'),
+                static::copyEntry('issuing_country')->label('Country of issue'),
+                static::copyEntry('passport_issue_date')->date()->placeholder('Not provided'),
+                static::copyEntry('passport_expiry_date')->date(),
                 TextEntry::make('gov_reference_no')->label('Gov. reference')->placeholder('—'),
                 TextEntry::make('correction_note')->placeholder('—'),
             ]),
