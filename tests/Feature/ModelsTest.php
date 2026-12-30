@@ -20,6 +20,7 @@ it('allows the same passport in different events', function () {
 });
 
 it('knows whether an event accepts applications', function () {
+    $this->travelTo('2026-12-20 10:00'); // the same date in UTC and Bahrain
     expect(Event::factory()->make(['is_open' => true, 'application_deadline' => today()])->isAcceptingApplications())->toBeTrue()
         ->and(Event::factory()->make(['is_open' => false])->isAcceptingApplications())->toBeFalse()
         ->and(Event::factory()->make(['is_open' => true, 'application_deadline' => today()->subDay()])->isAcceptingApplications())->toBeFalse();
