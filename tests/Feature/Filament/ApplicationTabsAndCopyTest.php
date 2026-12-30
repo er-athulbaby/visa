@@ -18,10 +18,20 @@ it('switches between all, applied and issued applications', function () {
         [ApplicantStatus::Submitted, ApplicantStatus::Applied, ApplicantStatus::VisaIssued]);
 
     $page = Livewire::test(ListApplicants::class)->assertCanSeeTableRecords([$new, $applied, $issued]);
-    expect(array_map(fn ($tab) => $tab->getLabel(), $page->instance()->getTabs()))->toBe(['all' => 'All', 'applied' => 'Applied', 'issued' => 'Issued']);
+    expect(array_map(fn ($tab) => $tab->getLabel(), $page->instance()->getTabs()))->toBe(['all' => 'All', 'draft' => 'Draft', 'applied' => 'Applied', 'issued' => 'Issued']);
 
     $page->set('activeTab', 'applied')->assertCanSeeTableRecords([$applied])->assertCanNotSeeTableRecords([$new, $issued]);
     $page->set('activeTab', 'issued')->assertCanSeeTableRecords([$issued])->assertCanNotSeeTableRecords([$new, $applied]);
+});
+
+it('lists guest drafts under Draft, and keeps drafts from registered applicants private', function () {
+    $guest = User::factory()->create(['password' => null]);
+    $guestDraft = Applicant::factory()->for($guest)->status(ApplicantStatus::Draft)->create();
+    $privateDraft = Applicant::factory()->status(ApplicantStatus::Draft)->create();
+    $submitted = Applicant::factory()->status(ApplicantStatus::Submitted)->create();
+
+    Livewire::test(ListApplicants::class)->set('activeTab', 'draft')
+        ->assertCanSeeTableRecords([$guestDraft])->assertCanNotSeeTableRecords([$privateDraft, $submitted]);
 });
 
 it('lets staff copy each applicant detail as shown', function () {
