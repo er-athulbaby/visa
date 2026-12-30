@@ -49,7 +49,7 @@ class InvoiceService
 
     private function create(Payment $payment, string $type, string $prefix, float $subtotal, float $vat, ?Invoice $references = null): Invoice
     {
-        $series = $prefix.'-'.now()->year;
+        $series = $prefix.'-'.now(config('visa.timezone'))->year;
         DB::table('invoice_sequences')->insertOrIgnore(['series' => $series, 'last_number' => 0]);
         $next = DB::table('invoice_sequences')->where('series', $series)->lockForUpdate()->value('last_number') + 1;
         DB::table('invoice_sequences')->where('series', $series)->update(['last_number' => $next]);

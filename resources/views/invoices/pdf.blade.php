@@ -56,7 +56,7 @@
             </td>
             <td style="width: 33%; vertical-align: top; line-height: 1.6;">
                 <span class="label">Issued</span><br>
-                <strong>{{ $invoice->issued_at->format('d M Y') }}</strong>
+                <strong>{{ $invoice->issued_at->setTimezone(config('visa.timezone'))->format('d M Y') }}</strong>
                 @if ($invoice->references)
                     <br><span class="muted">Refers to invoice: {{ $invoice->references->number }}</span>
                 @endif
@@ -91,7 +91,7 @@
     </td></tr></table>
 
     <div class="muted" style="margin-top: 60px; border-top: 1px solid #E5E7EB; padding-top: 14px; line-height: 1.6;">
-        Paid via Tap{{ $p->payment_method ? ' ('.$p->payment_method.')' : '' }} on {{ $p->paid_at?->format('d M Y H:i') }}<br>
+        Paid via Tap{{ $p->payment_method ? ' ('.$p->payment_method.')' : '' }} on {{ $p->paid_at?->setTimezone(config('visa.timezone'))->format('d M Y H:i') }} (Bahrain time)<br>
         Tap charge ID: {{ $p->tap_charge_id }}<br>
         <span style="font-size: 9px;">This invoice was generated electronically and is valid without a signature.</span>
     </div>

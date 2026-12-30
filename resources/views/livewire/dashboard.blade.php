@@ -68,7 +68,7 @@
                                 <span class="text-[15px] font-bold">{{ \App\Support\Money::format($p->currency, $p->amount) }}</span>
                                 <span class="{{ $pill }} {{ $payBadge[$p->status->value] }}">{{ $p->status->label() }}</span>
                             </div>
-                            <span class="text-[13px] text-gray-600">{{ $p->event->name }} · {{ $p->created_at->format('d M Y') }} · {{ $p->applicants_count }} {{ Str::plural('applicant', $p->applicants_count) }}</span>
+                            <span class="text-[13px] text-gray-600">{{ $p->event->name }} · {{ $p->created_at->setTimezone(config('visa.timezone'))->format('d M Y') }} · {{ $p->applicants_count }} {{ Str::plural('applicant', $p->applicants_count) }}</span>
                             @if (Route::has('invoices.download'))
                                 @foreach ($p->invoices as $invoice)
                                     <a href="{{ route('invoices.download', $invoice) }}" class="{{ $action }}">{{ $invoice->type === 'credit_note' ? 'Credit note' : 'Invoice' }} {{ $invoice->number }}</a>
