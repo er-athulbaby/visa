@@ -16,6 +16,7 @@ class ListApplicants extends ListRecords
     {
         return [
             'all' => Tab::make('All')->badge(fn () => ApplicantResource::getEloquentQuery()->count()),
+            'draft' => $this->statusTab('Draft', ApplicantStatus::Draft),
             'applied' => $this->statusTab('Applied', ApplicantStatus::Applied),
             'issued' => $this->statusTab('Issued', ApplicantStatus::VisaIssued),
         ];
