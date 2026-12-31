@@ -33,7 +33,7 @@
                     </td>
                 </tr></table>
             </td>
-            <td style="vertical-align: middle; padding: 0 0 18px 14px;"><img src="{{ public_path('images/bapco-energies-bahrain-championship.png') }}" style="height: 42px;"></td>
+            <td style="vertical-align: middle; padding: 0 0 18px 14px;"><img src="{{ public_path('images/bapco-energies-bahrain-championship.png') }}" style="height: 52px;"></td>
             <td style="vertical-align: middle; padding: 0 0 18px 14px;"><img src="{{ public_path('images/dp-world-tour.png') }}" style="height: 28px;"></td>
             <td class="right" style="vertical-align: middle; padding-bottom: 18px;">
                 <strong style="font-size: 22px; letter-spacing: 1px;">{{ $isCredit ? 'CREDIT NOTE' : 'INVOICE' }}</strong><br>
@@ -97,7 +97,7 @@
         Tap charge ID: {{ $p->tap_charge_id }}<br>
         <span style="font-size: 9px;">This invoice was generated electronically and is valid without a signature.</span><br>
         <span style="font-size: 9px;">For enquiries or assistance, please contact us at golf@boc.bh or call +973 17176629 / +973 36544401.</span><br>
-        <span style="font-size: 9px;">© {{ $invoice->issued_at->setTimezone(config('visa.timezone'))->year }} Bahrain Olympic Committee. All rights reserved. <a href="https://boc.bh" style="color: #B0102A;">boc.bh</a></span>
+        <span style="font-size: 9px;">© {{ $invoice->issued_at->setTimezone(config('visa.timezone'))->year }} <a href="https://boc.bh" style="color: #B0102A;">Bahrain Olympic Committee</a>. All rights reserved.</span>
     </div>
 </body>
 </html>

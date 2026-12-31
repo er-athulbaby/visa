@@ -12,7 +12,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Livewire\Livewire;
 
 $footer = ['mailto:golf@boc.bh', 'tel:+97317176629', 'tel:+97336544401',
-    '© '.now('Asia/Bahrain')->year.' Bahrain Olympic Committee', 'All rights reserved', 'https://boc.bh'];
+    '© '.now('Asia/Bahrain')->year.' <a href="https://boc.bh"', '>Bahrain Olympic Committee</a>. All rights reserved.'];
 
 it('shows the partner logos, Bapco Energies first, and the footer', function (string $route) use ($footer) {
     $this->get(route($route))->assertOk()
@@ -30,7 +30,7 @@ it('puts the partner logos and contact details on the invoice', function () {
         'subtotal' => 65, 'vat_amount' => 0, 'total' => 65, 'issued_at' => now()]);
 
     $this->view('invoices.pdf', ['invoice' => $invoice])
-        ->assertSeeInOrder(['boc-logo.png', 'bapco-energies-bahrain-championship.png', 'dp-world-tour.png', 'INVOICE', 'golf@boc.bh'], false);
+        ->assertSeeInOrder(['boc-logo.png', 'bapco-energies-bahrain-championship.png', 'dp-world-tour.png', 'INVOICE', 'golf@boc.bh', '<a href="https://boc.bh"', '>Bahrain Olympic Committee</a>. All rights reserved.'], false);
 });
 
 it('lists phone codes with a flag and country name instead of the short form', function () {
