@@ -7,6 +7,7 @@
         <div class="h-1.5 bg-[#C8102E]"></div>
         <div class="mx-auto flex min-h-[calc(100svh-6px)] w-full max-w-md flex-col">
             {{ $slot }}
+            <x-site-footer />
         </div>
         <x-whatsapp-support />
 

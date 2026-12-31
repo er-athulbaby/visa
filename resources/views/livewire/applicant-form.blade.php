@@ -128,9 +128,16 @@
                     <h2 class="text-base font-bold">Contact</h2>
                 </div>
 
+                @unless ($guest)
+                    <label class="flex min-h-11 items-center gap-2.5 text-sm text-gray-700">
+                        <input type="checkbox" wire:model.live="useAccountEmail" class="size-5 flex-none accent-[#C8102E]">
+                        <span class="min-w-0 break-words">Use my login email ({{ auth()->user()->email }})</span>
+                    </label>
+                @endunless
+
                 <div class="flex flex-col gap-1.5">
                     <label class="{{ $label }}" for="email">Email <x-required /></label>
-                    <input id="email" aria-required="true" type="email" wire:model="form.email" placeholder="applicant@example.com" class="{{ $input }}">
+                    <input id="email" aria-required="true" type="email" wire:model="form.email" placeholder="applicant@example.com" @readonly($useAccountEmail) class="{{ $input }} read-only:bg-gray-50 read-only:text-gray-600">
                     @error('form.email')
                         <p class="{{ $err }}">{{ $message }}
                             @if ($guest && str_contains($message, 'sign in')) <a href="{{ route('login') }}" class="font-semibold underline">Sign in</a> @endif
@@ -152,7 +159,7 @@
                         <legend class="mb-1.5 {{ $label }}">{{ $text }} <x-required /></legend>
                         <div class="flex gap-2">
                             <label for="{{ $key }}Region" class="sr-only">{{ $text }} country code</label>
-                            <select id="{{ $key }}Region" aria-required="true" wire:model="{{ $key }}Region" class="{{ $input }} !w-[118px] flex-none !px-2">
+                            <select id="{{ $key }}Region" aria-required="true" wire:model="{{ $key }}Region" class="{{ $input }} font-flags !w-[136px] flex-none text-ellipsis !px-2 sm:!w-[230px]">
                                 <option value="">Select</option>
                                 @foreach ($phoneCodes as $code)
                                     <option value="{{ $code['region'] }}">{{ $code['label'] }}</option>

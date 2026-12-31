@@ -20,7 +20,7 @@
 <body>
     <table class="head">
         <tr>
-            <td style="padding-bottom: 18px; width: 60%; vertical-align: middle;">
+            <td style="padding-bottom: 18px; vertical-align: middle;">
                 <table style="width: auto;"><tr>
                     <td style="vertical-align: middle; padding-right: 14px;">
                         @if (file_exists(public_path('images/boc-logo.png')))
@@ -33,6 +33,8 @@
                     </td>
                 </tr></table>
             </td>
+            <td style="vertical-align: middle; padding: 0 0 18px 14px;"><img src="{{ public_path('images/bapco-energies-bahrain-championship.png') }}" style="height: 42px;"></td>
+            <td style="vertical-align: middle; padding: 0 0 18px 14px;"><img src="{{ public_path('images/dp-world-tour.png') }}" style="height: 28px;"></td>
             <td class="right" style="vertical-align: middle; padding-bottom: 18px;">
                 <strong style="font-size: 22px; letter-spacing: 1px;">{{ $isCredit ? 'CREDIT NOTE' : 'INVOICE' }}</strong><br>
                 <strong style="font-size: 12px;">{{ $invoice->number }}</strong>
@@ -93,7 +95,9 @@
     <div class="muted" style="margin-top: 60px; border-top: 1px solid #E5E7EB; padding-top: 14px; line-height: 1.6;">
         Paid via Tap{{ $p->payment_method ? ' ('.$p->payment_method.')' : '' }} on {{ $p->paid_at?->setTimezone(config('visa.timezone'))->format('d M Y H:i') }} (Bahrain time)<br>
         Tap charge ID: {{ $p->tap_charge_id }}<br>
-        <span style="font-size: 9px;">This invoice was generated electronically and is valid without a signature.</span>
+        <span style="font-size: 9px;">This invoice was generated electronically and is valid without a signature.</span><br>
+        <span style="font-size: 9px;">For enquiries or assistance, please contact us at golf@boc.bh or call +973 17176629 / +973 36544401.</span><br>
+        <span style="font-size: 9px;">© {{ $invoice->issued_at->setTimezone(config('visa.timezone'))->year }} Bahrain Olympic Committee. All rights reserved. <a href="https://boc.bh" style="color: #B0102A;">boc.bh</a></span>
     </div>
 </body>
 </html>

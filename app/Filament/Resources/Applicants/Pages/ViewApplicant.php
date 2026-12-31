@@ -22,9 +22,9 @@ use Filament\Support\Exceptions\Halt;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use League\ISO3166\ISO3166;
-use Illuminate\Support\Facades\Storage;
 
 class ViewApplicant extends ViewRecord
 {
@@ -148,7 +148,7 @@ class ViewApplicant extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        $reference = fn () => TextInput::make('gov_reference_no')->label('Government reference number (optional)')->maxLength(100);
+        $reference = fn () => TextInput::make('gov_reference_no')->label('Government application number (optional)')->maxLength(100);
 
         return [
             $this->correctAction(),
