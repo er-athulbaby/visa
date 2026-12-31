@@ -22,9 +22,9 @@
                     </div>
                     <h1 class="font-heading text-[26px] font-extrabold">Payment received</h1>
                     @if ($isGuest)
-                        <p class="text-[15px] leading-normal text-gray-600">Thank you. The receipt and invoice have been emailed to {{ $payment->user->email }}. We'll contact you by email or WhatsApp at each step.</p>
+                        <p class="text-[15px] leading-normal text-gray-600">Thank you. The receipt and invoice have been emailed to {{ $payment->user->email }}. We'll contact you by email or WhatsApp when there is an update.</p>
                     @else
-                        <p class="text-[15px] leading-normal text-gray-600">Thank you. Your applications are now in our queue and we will email you at each step.</p>
+                        <p class="text-[15px] leading-normal text-gray-600">Thank you. Your applications are now in our queue and we will email you when there is an update.</p>
                     @endif
                 </div>
 

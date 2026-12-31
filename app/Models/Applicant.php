@@ -75,7 +75,6 @@ class Applicant extends Model
     private const NOTIFY_ON = [
         ApplicantStatus::InReview,
         ApplicantStatus::NeedsCorrection,
-        ApplicantStatus::Applied,
         ApplicantStatus::VisaIssued,
         ApplicantStatus::Rejected,
     ];
