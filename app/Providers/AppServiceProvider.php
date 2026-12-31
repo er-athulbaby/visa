@@ -9,6 +9,8 @@ use App\Services\AppSettings;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification as PanelNotification;
 use Filament\Support\Facades\FilamentTimezone;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -39,6 +41,13 @@ class AppServiceProvider extends ServiceProvider
         Mail::extend('microsoft-graph', fn (array $config) => (new MicrosoftGraphTransportFactory(null, app(HttpClientInterface::class)))->create(
             new Dsn('microsoftgraph+api', 'default', $config['client_id'] ?? null, $config['client_secret'] ?? null,
                 null, ['tenantId' => $config['tenant_id'] ?? null])));
+
+        // The reset-password subject is in lang/en.json; this one shares its text with the button there.
+        VerifyEmail::toMailUsing(fn ($user, string $url) => (new MailMessage)
+            ->subject('Confirm your email address – BOC Visa Portal')
+            ->line('Please click the button below to confirm your email address.')
+            ->action('Confirm email address', $url)
+            ->line('If you did not create an account, no further action is required.'));
 
         FilamentTimezone::set(config('visa.timezone'));
 
