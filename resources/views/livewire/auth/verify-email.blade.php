@@ -35,7 +35,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
 }; ?>
 
 <div class="flex flex-1 flex-col">
-    <x-auth.brand :name="false" />
+    <x-auth.brand />
 
     <div class="flex flex-col items-center gap-4 px-6 pt-12 text-center">
         <div class="flex size-[72px] items-center justify-center rounded-full bg-[#FEF2F2]">

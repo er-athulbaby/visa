@@ -71,7 +71,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
 }; ?>
 
 <div class="flex flex-1 flex-col">
-    <x-auth.brand :name="false" />
+    <x-auth.brand />
 
     <form wire:submit="resetPassword" class="flex flex-col gap-[18px] px-6 pt-7 pb-10">
         <x-auth.heading title="Choose a new password" />

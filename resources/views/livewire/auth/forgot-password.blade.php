@@ -28,7 +28,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
         </a>
     </div>
-    <x-auth.brand :name="false" />
+    <x-auth.brand />
 
     <form wire:submit="sendPasswordResetLink" class="flex flex-col gap-5 px-6 pt-7 pb-10">
         <x-auth.heading title="Forgot password?" description="Enter the email you registered with and we'll send you a link to choose a new password." />
