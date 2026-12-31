@@ -72,9 +72,10 @@ class Applicant extends Model
         return "{$name} - ".ucfirst($kind).'.'.pathinfo((string) $this->documentPath($kind), PATHINFO_EXTENSION);
     }
 
+    // Applied sends the "in process" email. Not InReview: staff no longer have that step (admin override only).
     private const NOTIFY_ON = [
-        ApplicantStatus::InReview,
         ApplicantStatus::NeedsCorrection,
+        ApplicantStatus::Applied,
         ApplicantStatus::VisaIssued,
         ApplicantStatus::Rejected,
     ];

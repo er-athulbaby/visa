@@ -31,7 +31,10 @@ class ApplicantStatusChanged extends Notification implements ShouldQueue
                 ApplicantStatus::Rejected => 'Update on your visa application: Not approved',
                 default => 'Your visa application is under review and in process',
             }." – {$a->full_name}")
-            ->line("The visa application for {$a->full_name} ({$a->event->name}) is now: {$a->status->label()}.");
+            ->line("The visa application for {$a->full_name} ({$a->event->name}) ".match ($a->status) {
+                ApplicantStatus::InReview, ApplicantStatus::Applied => 'is under review and in process.',
+                default => "is now: {$a->status->label()}.",
+            });
 
         match ($a->status) {
             ApplicantStatus::NeedsCorrection => $mail->line('What needs fixing: '.$a->correction_note),

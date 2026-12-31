@@ -31,7 +31,7 @@ class PaymentConfirmed extends Notification implements ShouldQueue
             ->subject("Payment received: Admin Fee – {$payment->event->name}")
             ->line('We received your Administrative Processing Fee payment of '.Money::format($payment->currency, $payment->amount)
                 ." for {$count} ".Str::plural('visa application', $count).'.')
-            ->line('Our team will now process your application. We will email you when the review starts, if anything needs correcting, and when there is a decision.')
+            ->line('Our team will now process your application. We will email you when it is in process, if anything needs correcting, and when there is a decision.')
             ->line("Invoice {$this->invoice->number} is attached.")
             ->attachData(
                 Storage::disk(config('visa.disk'))->get($this->invoice->pdf_path),

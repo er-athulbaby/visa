@@ -164,7 +164,7 @@ class ViewApplicant extends ViewRecord
                 ->label('Issue visa')
                 // InReview: applications claimed before claiming was removed, or set by an admin override.
                 ->visible(fn () => $this->is(ApplicantStatus::Submitted, ApplicantStatus::InReview))
-                ->modalDescription('The applicant is emailed that the application was submitted to the Bahrain eVisa system.')
+                ->modalDescription('The applicant is emailed that the application is under review and in process.')
                 ->fillForm(fn () => ['gov_reference_no' => $this->record->gov_reference_no])
                 ->schema([$reference()])
                 ->action(fn (array $data) => $this->applyTransition(ApplicantStatus::Applied,
