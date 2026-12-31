@@ -2,6 +2,7 @@
 
 use App\Enums\ApplicantStatus;
 use App\Enums\PaymentStatus;
+use App\Filament\Resources\Applicants\Pages\ViewApplicant;
 use App\Models\Applicant;
 use App\Models\Event;
 use App\Models\Payment;
@@ -14,6 +15,7 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 
 beforeEach(fn () => Storage::fake(config('visa.disk')));
 
@@ -37,21 +39,34 @@ it('says what happened in the subject of each status email', function (Applicant
     expect(statusEmail($status)->subject)->toBe($subject);
 })->with([
     'in review' => [ApplicantStatus::InReview, 'Your visa application is under review and in process – SARA AHMED'],
-    // An "in review" email still queued when staff mark the application Applied.
     'applied' => [ApplicantStatus::Applied, 'Your visa application is under review and in process – SARA AHMED'],
     'needs correction' => [ApplicantStatus::NeedsCorrection, 'Action needed: Please correct your visa application – SARA AHMED'],
     'visa issued' => [ApplicantStatus::VisaIssued, 'Your visa has been issued – SARA AHMED'],
     'rejected' => [ApplicantStatus::Rejected, 'Update on your visa application: Not approved – SARA AHMED'],
 ]);
 
-it('sends no email when the application is submitted to eVisa', function () {
+it('sends the in-process email when staff click Issue visa', function () {
     Notification::fake();
-    $applicant = Applicant::factory()->status(ApplicantStatus::InReview)->create();
+    $user = User::factory()->create();
+    $applicant = Applicant::factory()->for($user)->status(ApplicantStatus::Submitted)->create(['full_name' => 'SARA AHMED', 'email' => $user->email]);
 
+    Livewire::actingAs(User::factory()->processor()->create())->test(ViewApplicant::class, ['record' => $applicant->id])
+        ->callAction('issueVisa', data: ['gov_reference_no' => 'EV-1'])->assertHasNoActionErrors();
+
+    Notification::assertSentToTimes($user, ApplicantStatusChanged::class, 1);
+    $mail = (new ApplicantStatusChanged($applicant->fresh()))->toMail($user);
+    expect($mail->subject)->toBe('Your visa application is under review and in process – SARA AHMED')
+        ->and($mail->introLines[0])->toContain('is under review and in process.');
+});
+
+it('does not send the in-process email twice when an admin override sets In Review first', function () {
+    Notification::fake();
+    $applicant = Applicant::factory()->status(ApplicantStatus::Submitted)->create();
+
+    $applicant->transitionTo(ApplicantStatus::InReview);
     $applicant->transitionTo(ApplicantStatus::Applied);
 
-    expect($applicant->fresh()->status)->toBe(ApplicantStatus::Applied);
-    Notification::assertNothingSent();
+    Notification::assertSentToTimes($applicant->user, ApplicantStatusChanged::class, 1);
 });
 
 it('names the Administrative Processing Fee in the payment email', function (int $people, string $count) {
