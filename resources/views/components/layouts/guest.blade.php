@@ -15,7 +15,8 @@
                         <span class="text-[13px] text-gray-600">Event Visa Portal</span>
                     </span>
                 </a>
-                <nav aria-label="Account" class="ml-auto flex flex-wrap gap-2">
+                <x-partner-logos class="order-last w-full justify-center lg:order-none lg:mx-auto lg:w-auto" />
+                <nav aria-label="Account" class="ml-auto flex flex-wrap gap-2 lg:ml-0">
                     <a href="{{ route('register') }}" class="flex min-h-11 items-center px-3.5 text-sm font-semibold text-[#B0102A] hover:text-[#7F0B1E]">Create an account</a>
                     <a href="{{ route('login') }}" class="flex min-h-11 items-center rounded-[10px] bg-gray-900 px-4 text-sm font-semibold text-white hover:bg-gray-800">Sign in</a>
                 </nav>
@@ -25,6 +26,8 @@
         <main>
             {{ $slot }}
         </main>
+
+        <x-site-footer />
 
         <x-whatsapp-support />
 

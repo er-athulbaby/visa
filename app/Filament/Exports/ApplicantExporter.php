@@ -27,7 +27,7 @@ class ApplicantExporter extends Exporter
             ExportColumn::make('mobile'),
             ExportColumn::make('whatsapp'),
             ExportColumn::make('status')->formatStateUsing(fn ($state) => $state->label()),
-            ExportColumn::make('gov_reference_no'),
+            ExportColumn::make('gov_reference_no')->label('Government application number'),
             ExportColumn::make('submitted_at')->formatStateUsing(fn ($state) => $state?->setTimezone(config('visa.timezone'))->format('Y-m-d H:i')),
             ExportColumn::make('issued_at')->formatStateUsing(fn ($state) => $state?->setTimezone(config('visa.timezone'))->format('Y-m-d H:i')),
         ];

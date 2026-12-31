@@ -185,7 +185,7 @@ class ApplicantResource extends Resource
                 static::copyEntry('issuing_country')->label('Country of issue'),
                 static::copyEntry('passport_issue_date')->date()->placeholder('Not provided'),
                 static::copyEntry('passport_expiry_date')->date(),
-                TextEntry::make('gov_reference_no')->label('Gov. reference')->placeholder('—'),
+                TextEntry::make('gov_reference_no')->label('Government application number')->placeholder('—'),
                 TextEntry::make('correction_note')->placeholder('—'),
             ]),
             // Stacked, and never wider than the card.

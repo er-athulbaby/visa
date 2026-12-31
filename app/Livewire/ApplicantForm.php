@@ -62,6 +62,9 @@ class ApplicantForm extends Component
 
     public bool $sameAsMobile = false;
 
+    /** Signed-in applicants: contact this person on the account's own email. */
+    public bool $useAccountEmail = false;
+
     public bool $confirmed = false;
 
     public bool $termsAccepted = false;
@@ -83,6 +86,7 @@ class ApplicantForm extends Component
                 $value = $applicant->{$field};
                 $this->form[$field] = $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : $value;
             }
+            $this->useAccountEmail = strcasecmp($applicant->email, auth()->user()->email) === 0;
             [$this->mobileRegion, $this->mobileNumber] = $this->splitPhone($applicant->mobile);
             [$this->whatsappRegion, $this->whatsappNumber] = $this->splitPhone($applicant->whatsapp);
 
@@ -104,6 +108,11 @@ class ApplicantForm extends Component
                 $this->addError('payment', $error);
             }
         }
+    }
+
+    public function updatedUseAccountEmail(bool $on): void
+    {
+        $this->form['email'] = $on ? auth()->user()?->email : null;
     }
 
     public function updatedPassportScan(): void
@@ -299,7 +308,6 @@ class ApplicantForm extends Component
         return ! auth()->check();
     }
 
-
     private function phoneCodes(): array
     {
         static $codes = null;
@@ -307,9 +315,13 @@ class ApplicantForm extends Component
         return $codes ??= (function () {
             $util = PhoneNumberUtil::getInstance();
             $regions = array_filter($util->getSupportedRegions(), fn ($r) => strlen($r) === 2);
-            sort($regions);
+            // The two regional-indicator characters for a code, e.g. BH, make its flag.
+            $flag = fn (string $r) => mb_chr(0x1F1E6 + ord($r[0]) - 65).mb_chr(0x1F1E6 + ord($r[1]) - 65);
+            $names = array_combine($regions, array_map(fn ($r) => \Locale::getDisplayRegion("-{$r}", 'en'), $regions));
+            asort($names);
 
-            return array_map(fn ($r) => ['region' => $r, 'label' => $r.' +'.$util->getCountryCodeForRegion($r)], $regions);
+            return array_map(fn ($r, $name) => ['region' => $r, 'label' => $flag($r).' +'.$util->getCountryCodeForRegion($r).' '.$name],
+                array_keys($names), $names);
         })();
     }
 
